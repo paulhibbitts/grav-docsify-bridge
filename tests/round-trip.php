@@ -11,6 +11,10 @@
 //   docsify-guide  – the Docsify-This Guide Site template
 //   docsify-course – the Docsify Open Course Starter Kit (its docs folder, without assets)
 //   docsify-courses-site – the Docsify-This Courses Site Template: a Courses page and three course folders
+//   pressbooks-book – Working Group Guide (excerpt) as the Grav Pressbooks Converter makes it, on a Books page
+//   common-cartridge-course – Digital Animation as the Grav Common Cartridge Converter makes it for Open Course Space
+//   (both copied from the converters' tests/expected output, with the address name put back for BOOK-SLUG or
+//   COURSE-SLUG; copy them again when the converters' output changes on purpose)
 // (a whole Open Course Space site of two courses is put together from these in test 5)
 // To update a sample after a skeleton, template or kit changes on purpose, copy its new files over the old ones.
 
@@ -258,6 +262,29 @@ $failed += report('Docsify site of several courses converts to Open Course Space
 convert('courses2docsify', "$work/courses-grav", "$work/courses-docsify");
 convert('courses2grav', "$work/courses-docsify", "$work/courses-grav-again");
 $failed += report('Docsify site of several courses stays the same after another round trip', sameFiles("$work/courses-grav", "$work/courses-grav-again"));
+
+// 8. A book from the Grav Pressbooks Converter, on a Books page → Docsify → Grav: the same files (its footnotes and
+//    links between pages too). Its cover is portrait, so the Docsify card list shows it whole (card-images-portrait)
+convert('grav2docsify', "$samples/pressbooks-book", "$work/book-docsify");
+convert('docsify2grav', "$work/book-docsify", "$work/book-back");
+$failed += report('A converted Pressbooks book comes back identical', sameFiles("$samples/pressbooks-book", "$work/book-back"));
+$differences = [];
+if (!str_contains((string)file_get_contents("$work/book-docsify/home.md"), 'card-images-portrait')) {
+    $differences[] = 'the Books page\'s card list has no card-images-portrait class';
+}
+$failed += report('A book cover shows whole on the Docsify Books page', $differences);
+
+// 8b. The same book on its own (single), as in the Docsify sites of one book: the same files again
+mkdir("$work/book-single");
+copyFolder("$samples/pressbooks-book/10.working-group-guide", "$work/book-single/10.working-group-guide");
+convert('grav2docsify', "$work/book-single", "$work/book-single-docsify", 'single');
+convert('docsify2grav', "$work/book-single-docsify", "$work/book-single-back");
+$failed += report('A converted Pressbooks book on its own comes back identical', sameFiles("$work/book-single", "$work/book-single-back"));
+
+// 9. A course from the Grav Common Cartridge Converter → Docsify → Grav: the same course folder, file for file
+convert('course2docsify', "$samples/common-cartridge-course/digital-animation", "$work/cc-docsify");
+convert('course2grav', "$work/cc-docsify", "$work/cc-back");
+$failed += report('A converted Common Cartridge course comes back identical', sameFiles("$samples/common-cartridge-course/digital-animation", "$work/cc-back/digital-animation"));
 
 removeFolder($work);
 if ($failed === 0) {
