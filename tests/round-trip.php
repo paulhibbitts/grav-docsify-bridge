@@ -326,8 +326,8 @@ if (!str_contains($firstPage, '[open educational resource](/glossary.md?id=gloss
 $failed += report('A Jumpstart guide\'s Glossary and callouts move to Grav, and its term still links to the Glossary', $differences);
 
 // 10b. A course from Jumpstart keeps its name in Grav: from its README.md (Docsify-This), or from a Starter Kit's
-//      index.html (name: '…'), with its folder named after it; its due-date badges, quiz button and schedule icons
-//      become Open Course Space shortcodes, its weeks get descriptions, and its first week's banner becomes its card photo
+//      index.html (name: '…'), with its folder named after it; its due-date badges, button to the first week and schedule
+//      icons become Open Course Space shortcodes, its weeks get descriptions, and its first week's banner becomes its card photo
 convert('course2grav', "$samples/jumpstart-course", "$work/jumpstart-course-grav");
 copyFolder("$samples/jumpstart-course", "$work/jumpstart-kit-course");
 unlink("$work/jumpstart-kit-course/README.md");
@@ -342,8 +342,12 @@ if (!str_contains((string)@file_get_contents("$work/jumpstart-kit-course-grav/01
 }
 $courseFolder = "$work/jumpstart-course-grav/01.my-open-course";
 $announcement = (string)@file_get_contents("$courseFolder/01.home/00._announcement/alert.md");
-if (!str_contains($announcement, '[badge]Due Fri Jan 8[/badge]') || !str_contains($announcement, '[button label="Take this week\'s quiz"')) {
-    $differences[] = 'the home page\'s due-date badge or quiz button didn\'t become Grav shortcodes';
+if (!str_contains($announcement, '[badge]Due Fri Jan 8[/badge]')) {
+    $differences[] = 'the home page\'s due-date badge didn\'t become a Grav shortcode';
+}
+// its button to the first week goes to that week's Grav address
+if (!str_contains($announcement, '[button label="View Week 1 »" url="/my-open-course/modules/module-01" /]')) {
+    $differences[] = 'the home page\'s View Week 1 button doesn\'t go to the week\'s Grav address';
 }
 $schedule = (string)@file_get_contents("$courseFolder/03.schedule/course-page.md");
 if (!str_contains($schedule, '[fa="keyboard"][/fa] An assignment [badge]Due Fri Jan 8[/badge]')) {

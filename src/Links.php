@@ -144,6 +144,22 @@ class Links
         }, $markdown);
     }
 
+    // A button to one of the site's own pages, as Embeds::toGrav makes it from Docsify's [label](page ':class=button'):
+    // its address becomes the page's Grav address, as mapToGrav does for links.
+    // Example: [button label="View Week 1" url="module-01" /] → [button label="View Week 1" url="/my-course/modules/module-01" /]
+    public static function buttonsToGrav(string $markdown, array $addresses): string
+    {
+        $pattern = '/(\[button label="[^"]*" url=")((?:\.\/)?[A-Za-z0-9_\/-]+?)(\.md)?(\?id=[^"]*)?(" \/\])/';
+        return preg_replace_callback($pattern, function ($match) use ($addresses) {
+            $file = ltrim(preg_replace('/^\.\//', '', $match[2]), '/') . '.md';
+            if (!isset($addresses[$file])) {
+                return $match[0];
+            }
+            $anchor = ($match[4] ?? '') !== '' ? '#' . substr($match[4], strlen('?id=')) : '';
+            return $match[1] . $addresses[$file] . $anchor . $match[5];
+        }, $markdown);
+    }
+
     // Links that only work on the Grav site: pages that aren't guides (About, the blog), Grav views such as
     // ?embedded=true, and relative links such as ../readme. With the original site's address they become full
     // links to it; without one they're left as they are and listed in $warnings.

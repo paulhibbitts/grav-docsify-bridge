@@ -996,6 +996,7 @@ class CourseDocsifyReader
         $markdown = Embeds::emailLinksToGrav($markdown);
         $markdown = Links::imageOptionsToGrav($markdown);
         $markdown = Links::mapToGrav($markdown, $this->addresses);
+        $markdown = Links::buttonsToGrav($markdown, $this->addresses);
         $markdown = Links::newTabToGrav($markdown);
         $markdown = Helpers::showCode($markdown, $codeParts);
         preg_match_all('/!\[[^\]]*\]\(([^)\s"\'?]+)/', $markdown, $found);

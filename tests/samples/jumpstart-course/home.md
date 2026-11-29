@@ -8,7 +8,7 @@
 ## Required Reading
 * List this week's required reading
 
-[Take this week's quiz](https://lms.example.edu/quizzes ':class=button')
+[View Week 1 »](module-01 ':class=button')
 
 </blockquote>
 
