@@ -325,7 +325,7 @@ if (!str_contains($firstPage, '[open educational resource](/glossary.md?id=gloss
 $failed += report('A Jumpstart guide\'s Glossary and callouts move to Grav, and its term still links to the Glossary', $differences);
 
 // 10b. A course from Jumpstart keeps its name in Grav: from its README.md (Docsify-This), or from a Starter Kit's
-//      index.html (name: '…')
+//      index.html (name: '…'); its due-date badges, quiz button and schedule icons become Open Course Space shortcodes
 convert('course2grav', "$samples/jumpstart-course", "$work/jumpstart-course-grav");
 copyFolder("$samples/jumpstart-course", "$work/jumpstart-kit-course");
 unlink("$work/jumpstart-kit-course/README.md");
@@ -338,7 +338,16 @@ if (!str_contains((string)@file_get_contents("$work/jumpstart-course-grav/01.my-
 if (!str_contains((string)@file_get_contents("$work/jumpstart-kit-course-grav/01.my-course/course.md"), "title: 'My Kit Course'")) {
     $differences[] = 'the course from a Starter Kit didn\'t get its name from its index.html';
 }
-$failed += report('A Jumpstart course keeps its name in Grav', $differences);
+$courseFolder = "$work/jumpstart-course-grav/01.my-course";
+$announcement = (string)@file_get_contents("$courseFolder/01.home/00._announcement/alert.md");
+if (!str_contains($announcement, '[badge]Due Fri Jan 8[/badge]') || !str_contains($announcement, '[button label="Take this week\'s quiz"')) {
+    $differences[] = 'the home page\'s due-date badge or quiz button didn\'t become Grav shortcodes';
+}
+$schedule = (string)@file_get_contents("$courseFolder/03.schedule/course-page.md");
+if (!str_contains($schedule, '[fa="keyboard"][/fa] An assignment [badge]Due Fri Jan 8[/badge]')) {
+    $differences[] = 'the schedule\'s items didn\'t become Grav icons and badges';
+}
+$failed += report('A Jumpstart course keeps its name in Grav, with its badges, button and schedule items', $differences);
 
 removeFolder($work);
 if ($failed === 0) {

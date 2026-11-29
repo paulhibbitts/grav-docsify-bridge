@@ -1,6 +1,6 @@
 ![Image Description](images/pencils-banner.jpg ':class=banner-image')
 
-# Week 6 (Jan 4 – 10)
+# Week 6 (Feb 8 – 14)
 
 ## Overview
 Introduce this week – what it covers and what to do first.
@@ -13,3 +13,4 @@ List this week's readings.
 
 ## Activities
 Describe this week's activities and assignments, with their due dates.
+* Add an assignment <span class='badge'>Due Fri Feb 12</span>
