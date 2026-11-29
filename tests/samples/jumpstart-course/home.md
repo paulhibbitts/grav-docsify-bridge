@@ -3,6 +3,7 @@
 # What’s Happening This Week
 
 ## Important Reminders
+* Start with the [Course Welcome](course-welcome) page
 * Add a reminder, such as an assignment <span class='badge'>Due Fri Jan 8</span>
 
 ## Required Reading
