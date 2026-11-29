@@ -224,7 +224,7 @@ class DocsifyFirstReader
         $guideFolder = sprintf('%02d', $number) . '.' . $slug;
         $guide = new Page('guide', $guideFolder, 'section-list.md');
         $sidebar = $this->parseSidebar($this->readFile($base . '_sidebar.md'));
-        // a Glossary listed on its own in the sidebar (as Docsify Guide and Course Jumpstart makes it) becomes a
+        // a Glossary listed on its own in the sidebar (as Docsify Site Creator makes it) becomes a
         // menu page, where a Grav guide keeps its Glossary
         $glossaryLink = $this->takeGlossaryFromSidebar($sidebar);
         // the guide's glossary before its pages, so links to it in them can be told apart (see Glossary::linksToTerms)
