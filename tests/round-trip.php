@@ -298,7 +298,8 @@ convert('course2grav', "$work/cc-docsify", "$work/cc-back");
 $failed += report('A converted Common Cartridge course comes back identical', sameFiles("$samples/common-cartridge-course/digital-animation", "$work/cc-back/digital-animation"));
 
 // 10. A guide from Docsify Course and Guide Jumpstart → Grav: its Glossary (last in the sidebar) becomes the guide's
-//     Glossary page with its terms in its settings, and the term on its first page links to it again in Docsify
+//     Glossary page with its terms in its settings, its Exercise and Key Takeaways become Grav callouts, and the
+//     term on its first page links to the Glossary again in Docsify
 convert('docsify2grav', "$samples/jumpstart-guide", "$work/jumpstart-guide-grav");
 convert('grav2docsify', "$work/jumpstart-guide-grav", "$work/jumpstart-guide-back", 'single clean');
 $differences = [];
@@ -307,14 +308,21 @@ $glossaryPage = (string)@file_get_contents("$guideFolder/glossary/default.md");
 if (!str_contains($glossaryPage, "term: 'Open educational resource'") || !str_contains($glossaryPage, '[glossary]')) {
     $differences[] = 'the Glossary isn\'t a Glossary page with its term in its settings';
 }
+if (!str_contains($glossaryPage, "term: 'Open licence'")) {
+    $differences[] = 'the Glossary\'s second term isn\'t in its settings';
+}
 if (glob("$guideFolder/*glossary*/section.md") !== []) {
     $differences[] = 'the Glossary became a section';
+}
+$calloutPage = (string)@file_get_contents("$guideFolder/01.getting-started/02.how-to-use-it/section-page.md");
+if (!str_contains($calloutPage, '[exercise]') || !str_contains($calloutPage, '[key-takeaways]')) {
+    $differences[] = 'the Exercise and Key Takeaways didn\'t become Grav callouts';
 }
 $firstPage = (string)@file_get_contents("$work/jumpstart-guide-back/getting-started/why-this-guide.md");
 if (!str_contains($firstPage, '[open educational resource](/glossary.md?id=glossary-open-educational-resource "')) {
     $differences[] = 'the term on the first page doesn\'t link to the Glossary in Docsify';
 }
-$failed += report('A Jumpstart guide\'s Glossary becomes a Grav Glossary page, and its term still links to it', $differences);
+$failed += report('A Jumpstart guide\'s Glossary and callouts move to Grav, and its term still links to the Glossary', $differences);
 
 // 10b. A course from Jumpstart keeps its name in Grav: from its README.md (Docsify-This), or from a Starter Kit's
 //      index.html (name: '…')

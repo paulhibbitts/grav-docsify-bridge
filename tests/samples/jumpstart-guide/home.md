@@ -18,6 +18,8 @@ A Practical Guide for Educators
 
 </div>
 
+Introduce your guide here – who it's for and what your readers will get from it.
+
 <div class="card-list-rows">
 
 <div class="card">
@@ -51,3 +53,8 @@ Describe what this section covers.
 </div>
 
 </div>
+
+**[Start Reading →](getting-started/README.md)**
+
+<!-- Hides the sidebar on this page -->
+<style>aside.sidebar, button.sidebar-toggle { display: none !important; } section.content { left: 0 !important; transition: none !important; }</style>
