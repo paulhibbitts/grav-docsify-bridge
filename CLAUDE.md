@@ -33,8 +33,9 @@ Each check moves a sample from `tests/samples/` to the other format and back, an
 (the top of `tests/round-trip.php` lists the samples). Two samples are real converter output, copied from the other
 converters' `tests/expected/` folders: a Pressbooks book (`pressbooks-book`) and a Common Cartridge course
 (`common-cartridge-course`). When a converter's output changes on purpose, copy its sample again, putting the
-address name back where the converter's tests use BOOK-SLUG or COURSE-SLUG. To test a new case, add a check to
-`tests/round-trip.php`.
+address name back where the converter's tests use BOOK-SLUG or COURSE-SLUG. Two more (`jumpstart-guide`,
+`jumpstart-course`) are a guide and a course as Docsify Course and Guide Jumpstart makes them. To test a new case, add
+a check to `tests/round-trip.php`.
 
 ## Running it
 

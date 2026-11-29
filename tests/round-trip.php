@@ -13,6 +13,8 @@
 //   docsify-courses-site – the Docsify-This Courses Site Template: a Courses page and three course folders
 //   pressbooks-book – Working Group Guide (excerpt) as the Grav Pressbooks Converter makes it, on a Books page
 //   common-cartridge-course – Digital Animation as the Grav Common Cartridge Converter makes it for Open Course Space
+//   jumpstart-guide, jumpstart-course – a guide and a course as Docsify Course and Guide Jumpstart makes them (its
+//   example pages, for Docsify-This; images left out)
 //   (both copied from the converters' tests/expected output, with the address name put back for BOOK-SLUG or
 //   COURSE-SLUG; copy them again when the converters' output changes on purpose)
 // (a whole Open Course Space site of two courses is put together from these in test 5)
@@ -97,6 +99,15 @@ if (!str_contains($pageBack, '[term]Markdown[/term]') || !str_contains($pageBack
     $differences[] = 'the terms didn\'t come back to Grav as [term]';
 }
 $failed += report('A Glossary section\'s terms link to their entries, and come back to Grav', $differences);
+
+// 1a5. The same guide moved without hidden notes (clean) and back: its Glossary section stays a section
+convert('grav2docsify', "$work/section-glossary", "$work/section-glossary-clean", 'single clean');
+convert('docsify2grav', "$work/section-glossary-clean", "$work/section-glossary-clean-back");
+$differences = [];
+if (!is_file("$work/section-glossary-clean-back/01.test-guide/02.glossary/section.md")) {
+    $differences[] = 'the Glossary section didn\'t come back as a section';
+}
+$failed += report('A clean Glossary section comes back to Grav as a section', $differences);
 
 // 1b. A tiny guide with cases that once came back changed: the same files as the original
 convert('grav2docsify', "$samples/grav-extras", "$work/extras-docsify", 'single');
@@ -285,6 +296,41 @@ $failed += report('A converted Pressbooks book on its own comes back identical',
 convert('course2docsify', "$samples/common-cartridge-course/digital-animation", "$work/cc-docsify");
 convert('course2grav', "$work/cc-docsify", "$work/cc-back");
 $failed += report('A converted Common Cartridge course comes back identical', sameFiles("$samples/common-cartridge-course/digital-animation", "$work/cc-back/digital-animation"));
+
+// 10. A guide from Docsify Course and Guide Jumpstart → Grav: its Glossary (last in the sidebar) becomes the guide's
+//     Glossary page with its terms in its settings, and the term on its first page links to it again in Docsify
+convert('docsify2grav', "$samples/jumpstart-guide", "$work/jumpstart-guide-grav");
+convert('grav2docsify', "$work/jumpstart-guide-grav", "$work/jumpstart-guide-back", 'single clean');
+$differences = [];
+$guideFolder = "$work/jumpstart-guide-grav/01.my-open-guide";
+$glossaryPage = (string)@file_get_contents("$guideFolder/glossary/default.md");
+if (!str_contains($glossaryPage, "term: 'Open educational resource'") || !str_contains($glossaryPage, '[glossary]')) {
+    $differences[] = 'the Glossary isn\'t a Glossary page with its term in its settings';
+}
+if (glob("$guideFolder/*glossary*/section.md") !== []) {
+    $differences[] = 'the Glossary became a section';
+}
+$firstPage = (string)@file_get_contents("$work/jumpstart-guide-back/getting-started/why-this-guide.md");
+if (!str_contains($firstPage, '[open educational resource](/glossary.md?id=glossary-open-educational-resource "')) {
+    $differences[] = 'the term on the first page doesn\'t link to the Glossary in Docsify';
+}
+$failed += report('A Jumpstart guide\'s Glossary becomes a Grav Glossary page, and its term still links to it', $differences);
+
+// 10b. A course from Jumpstart keeps its name in Grav: from its README.md (Docsify-This), or from a Starter Kit's
+//      index.html (name: '…')
+convert('course2grav', "$samples/jumpstart-course", "$work/jumpstart-course-grav");
+copyFolder("$samples/jumpstart-course", "$work/jumpstart-kit-course");
+unlink("$work/jumpstart-kit-course/README.md");
+file_put_contents("$work/jumpstart-kit-course/index.html", "<script>\n  window.\$docsify = {\n    name: 'My Kit Course',\n  };\n</script>\n");
+convert('course2grav', "$work/jumpstart-kit-course", "$work/jumpstart-kit-course-grav");
+$differences = [];
+if (!str_contains((string)@file_get_contents("$work/jumpstart-course-grav/01.my-course/course.md"), "title: 'My Open Course'")) {
+    $differences[] = 'the course from Docsify-This didn\'t get its name from its README.md';
+}
+if (!str_contains((string)@file_get_contents("$work/jumpstart-kit-course-grav/01.my-course/course.md"), "title: 'My Kit Course'")) {
+    $differences[] = 'the course from a Starter Kit didn\'t get its name from its index.html';
+}
+$failed += report('A Jumpstart course keeps its name in Grav', $differences);
 
 removeFolder($work);
 if ($failed === 0) {

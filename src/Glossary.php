@@ -94,7 +94,8 @@ class Glossary
         // the text before the list, then one blank line, then [glossary] and anything after the list
         $before = rtrim(implode("\n", array_slice($lines, 0, $first)));
         $after = implode("\n", array_slice($lines, $last + 1));
-        $newBody = ($before !== '' ? $before . "\n\n" : '') . '[glossary]' . $after;
+        // (a line break after [glossary] keeps the blank line before any text after the list)
+        $newBody = ($before !== '' ? $before . "\n\n" : '') . '[glossary]' . (trim($after) !== '' ? "\n" : '') . $after;
         return ['entries' => $entries, 'body' => rtrim($newBody)];
     }
 

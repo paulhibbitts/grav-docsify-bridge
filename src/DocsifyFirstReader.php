@@ -43,7 +43,7 @@ class DocsifyFirstReader
             $this->single = true;
             $home = $this->parseGuideHome($this->readFile('home.md'));
             if ($home['title'] === '') {
-                $home['title'] = $this->kitSiteName();
+                $home['title'] = Helpers::kitSiteName($this->dir);
             }
             $this->singleGuideSlug = Helpers::slugify($home['title']);
             $this->mapAddresses('', $this->singleGuideSlug);
@@ -92,19 +92,6 @@ class DocsifyFirstReader
             return;
         }
         $site->guides[] = $guide;
-    }
-
-    // A Starter Kit's site name (name: '…' in its index.html), for a home page without a # title; '' if none
-    private function kitSiteName(): string
-    {
-        $indexFile = $this->dir . '/index.html';
-        if (!is_file($indexFile)) {
-            return '';
-        }
-        if (preg_match('/\bname:\s*[\'"]([^\'"]+)[\'"]/', file_get_contents($indexFile), $found) === 1) {
-            return $found[1];
-        }
-        return '';
     }
 
     // Pages that aren't part of a guide (an About page, for example) aren't converted: they're listed in the notes.
@@ -229,16 +216,19 @@ class DocsifyFirstReader
         }
         $home = $this->parseGuideHome($this->readFile($homeFile));
         if ($home['title'] === '') {
-            $home['title'] = $this->kitSiteName();
+            $home['title'] = Helpers::kitSiteName($this->dir);
         }
         if ($home['title'] === '') {
             $home['title'] = Helpers::titleFromSlug($slug);
         }
         $guideFolder = sprintf('%02d', $number) . '.' . $slug;
         $guide = new Page('guide', $guideFolder, 'section-list.md');
-        // the guide's glossary first, so links to it in its pages can be told apart (see Glossary::linksToTerms)
-        $this->glossaryTerms = $this->findGlossaryTerms($base);
         $sidebar = $this->parseSidebar($this->readFile($base . '_sidebar.md'));
+        // a Glossary listed on its own in the sidebar (as Docsify Course and Guide Jumpstart makes it) becomes a
+        // menu page, where a Grav guide keeps its Glossary
+        $glossaryLink = $this->takeGlossaryFromSidebar($sidebar);
+        // the guide's glossary before its pages, so links to it in them can be told apart (see Glossary::linksToTerms)
+        $this->glossaryTerms = $this->findGlossaryTerms($base, $glossaryLink);
         // Grav shows a card for each section, so a list of the guide's pages on its home isn't needed
         $home['text'] = $this->withoutPageList($home['text'], $sidebar);
         $guide->body = $this->toGravText($home['text']);
@@ -273,7 +263,7 @@ class DocsifyFirstReader
         }
         $this->addCoverImage($guide, $card);
         $guide->yaml = $this->yaml($guide->meta);
-        $guide->menuPages = $this->readMenuPages($base, $guideFolder, $sidebar);
+        $guide->menuPages = $this->readMenuPages($base, $guideFolder, $sidebar, $glossaryLink);
         return $guide;
     }
 
@@ -507,15 +497,43 @@ class DocsifyFirstReader
         return $section;
     }
 
-    // The guide's glossary, from the first page linked in its navbar that has a glossary list: each definition as a
-    // link's title => its term (empty when there's none)
-    private function findGlossaryTerms(string $base): array
+    // Takes a Glossary out of the sidebar's reading order: a link on its own (not in a group) to a page with a
+    // glossary list, such as glossary.md. A Glossary that's a section's README.md (as in a book from the Pressbooks
+    // Converter) stays a section. Returns its link (['text', 'target']), or [] when the sidebar has none.
+    private function takeGlossaryFromSidebar(array &$sidebar): array
+    {
+        foreach ($sidebar as $index => $entry) {
+            if ($entry['group'] || count($entry['pages']) > 0 || basename($entry['file']) === 'README.md') {
+                continue;
+            }
+            $glossary = Glossary::listToEntries($this->readFile($entry['file']));
+            if (count($glossary['entries']) > 0) {
+                array_splice($sidebar, $index, 1);
+                return ['text' => $entry['title'], 'target' => $entry['file']];
+            }
+        }
+        return [];
+    }
+
+    // The links of the guide's navbar, then the Glossary taken from its sidebar (if any)
+    private function menuLinks(string $base, array $glossaryLink): array
     {
         $navbarFile = $this->single ? '_navbar.md' : $base . '_navbar.md';
-        if (!is_file($this->dir . '/' . $navbarFile)) {
-            return [];
+        $links = [];
+        if (is_file($this->dir . '/' . $navbarFile)) {
+            $links = $this->links((string)file_get_contents($this->dir . '/' . $navbarFile));
         }
-        foreach ($this->links((string)file_get_contents($this->dir . '/' . $navbarFile)) as $link) {
+        if ($glossaryLink !== []) {
+            $links[] = $glossaryLink;
+        }
+        return $links;
+    }
+
+    // The guide's glossary, from the first menu page that has a glossary list: each definition as a link's
+    // title => its term (empty when there's none)
+    private function findGlossaryTerms(string $base, array $glossaryLink): array
+    {
+        foreach ($this->menuLinks($base, $glossaryLink) as $link) {
             $file = $this->dir . '/' . $link['target'];
             if (!is_file($file)) {
                 continue;
@@ -530,15 +548,8 @@ class DocsifyFirstReader
 
     // Pages linked from the guide's navbar that aren't in its reading order (Topics, Resources …) become Grav
     // menu pages: unnumbered folders, in the navbar's order
-    private function readMenuPages(string $base, string $guideFolder, array $sidebar): array
+    private function readMenuPages(string $base, string $guideFolder, array $sidebar, array $glossaryLink): array
     {
-        $navbarFile = $base . '_navbar.md';
-        if ($this->single) {
-            $navbarFile = '_navbar.md';
-        }
-        if (!is_file($this->dir . '/' . $navbarFile)) {
-            return [];
-        }
         $inReadingOrder = [];
         foreach ($sidebar as $entry) {
             $inReadingOrder[] = $entry['file'];
@@ -549,7 +560,7 @@ class DocsifyFirstReader
 
         $menuPages = [];
         $menuOrder = 0;
-        foreach ($this->links($this->readFile($navbarFile)) as $link) {
+        foreach ($this->menuLinks($base, $glossaryLink) as $link) {
             $file = $link['target'];
             // only the guide's own pages (not All Guides, the home page, or pages elsewhere on the site)
             $isGuidePage = $base === '' || str_starts_with($file, $base);
@@ -1204,7 +1215,7 @@ class DocsifyFirstReader
             return;
         }
         $title = $guidesPage->meta['title'] ?? '';
-        if ($title !== '' && ($title === $this->siteName || $title === $this->kitSiteName())) {
+        if ($title !== '' && ($title === $this->siteName || $title === Helpers::kitSiteName($this->dir))) {
             $guidesPage->meta['title'] = 'Guides';
             $guidesPage->yaml = $this->yaml($guidesPage->meta);
         }

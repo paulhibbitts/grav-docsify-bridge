@@ -399,4 +399,17 @@ class Helpers
     {
         return str_starts_with(ltrim($line, '> '), '<!-- grav-embed:');
     }
+
+    // A Starter Kit's site name (name: '…' in the index.html in $dir); '' if none
+    public static function kitSiteName(string $dir): string
+    {
+        $indexFile = rtrim($dir, '/') . '/index.html';
+        if (!is_file($indexFile)) {
+            return '';
+        }
+        if (preg_match('/\bname:\s*[\'"]([^\'"]+)[\'"]/', (string)file_get_contents($indexFile), $found) === 1) {
+            return $found[1];
+        }
+        return '';
+    }
 }

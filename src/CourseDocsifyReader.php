@@ -278,11 +278,32 @@ class CourseDocsifyReader
         return $page;
     }
 
+    // A course made in Docsify: its name from the Courses page's card, the navbar's site title, a Starter Kit's
+    // index.html (name: '…') or a Docsify-This repo's README.md (its # title), in that order; else My Course
+    private function newCourseTitle(): string
+    {
+        if ($this->courseTitle !== '') {
+            return $this->courseTitle;
+        }
+        if ($this->siteTitle !== '') {
+            return $this->siteTitle;
+        }
+        $kitName = Helpers::kitSiteName($this->dir);
+        if ($kitName !== '') {
+            return $kitName;
+        }
+        $readme = $this->dir . '/README.md';
+        if (is_file($readme) && preg_match('/^# (.+)$/m', (string)file_get_contents($readme), $found) === 1) {
+            return trim($found[1]);
+        }
+        return self::NEW_COURSE_TITLE;
+    }
+
     // A new course folder and its settings, for a course made in Docsify
     private function newCourse(Site $site): void
     {
         $site->courseFolder = $this->courseFolder !== '' ? $this->courseFolder : self::NEW_COURSE_FOLDER;
-        $title = $this->courseTitle !== '' ? $this->courseTitle : ($this->siteTitle !== '' ? $this->siteTitle : self::NEW_COURSE_TITLE);
+        $title = $this->newCourseTitle();
         $settings = ['title' => $title, 'published' => true, 'hide_from_menu' => true];
         if ($this->courseDescription !== '') {
             $settings['description'] = $this->courseDescription;
