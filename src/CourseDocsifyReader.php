@@ -30,8 +30,7 @@ class CourseDocsifyReader
     // the original Grav site's address, kept in the home page's note (links to it go back to Grav's own form)
     private string $siteUrl = '';
 
-    // a course made in Docsify becomes this course folder, with this title (to rename in Grav)
-    private const NEW_COURSE_FOLDER = '01.my-course';
+    // a course made in Docsify with no name to go by gets this title (to rename in Grav); its folder is named after it
     private const NEW_COURSE_TITLE = 'My Course';
 
     // In a site of several courses made in Docsify (such as the Docsify-This Courses Site Template), each course's
@@ -302,8 +301,9 @@ class CourseDocsifyReader
     // A new course folder and its settings, for a course made in Docsify
     private function newCourse(Site $site): void
     {
-        $site->courseFolder = $this->courseFolder !== '' ? $this->courseFolder : self::NEW_COURSE_FOLDER;
         $title = $this->newCourseTitle();
+        // the course's folder, and so its address, from its name: My Open Course → 01.my-open-course (/my-open-course)
+        $site->courseFolder = $this->courseFolder !== '' ? $this->courseFolder : '01.' . Helpers::slugify($title);
         $settings = ['title' => $title, 'published' => true, 'hide_from_menu' => true];
         if ($this->courseDescription !== '') {
             $settings['description'] = $this->courseDescription;
@@ -626,6 +626,9 @@ class CourseDocsifyReader
         }
 
         $site->courseHome = $this->homeFromDocsify($site);
+        if ($site->headerImage === null) {
+            $this->headerImageFromModules($site, $moduleFiles);
+        }
         if ($isWeekly) {
             // the Weekly Units page lists the weeks, newest first, like Open Course Space's own
             $site->modulesPage = $this->newPage('modules', '02.weekly-units', 'blog.md', [
@@ -669,6 +672,25 @@ class CourseDocsifyReader
         Helpers::turnOnFootnotes($site);
         $this->notes = array_merge($this->notes, Helpers::docsifyWordingNotes($site));
         return $site;
+    }
+
+    // A course with no banner on its home page (such as one from Docsify Guide and Course Jumpstart, whose banners are
+    // on its week pages) gets its first module's banner as its header image: its card on the Courses page and the
+    // banner on its home page in Grav
+    private function headerImageFromModules(Site $site, array $moduleFiles): void
+    {
+        foreach ($moduleFiles as $file) {
+            // a banner in the first few lines: ![Alt text](images/photo.jpg ':class=banner-image')
+            $top = implode("\n", array_slice(explode("\n", (string)@file_get_contents($this->dir . '/' . $file)), 0, 6));
+            if (preg_match('/^!\[[^\]]*\]\(([^)\s]+)\s+[\'"][^\'"]*:class=banner-image/m', $top, $found) !== 1) {
+                continue;
+            }
+            $site->headerImage = $this->newPage('headerimage', 'headerimage', 'default.md', ['title' => 'Header Image', 'visible' => false, 'routable' => false]);
+            if (!$this->addImage($site->headerImage, str_replace('%20', ' ', $found[1]), $file)) {
+                $site->headerImage = null;
+            }
+            return;
+        }
     }
 
     // The course home: its text, with each announcement box (<blockquote class="announcement">) as a part of the home
@@ -855,6 +877,14 @@ class CourseDocsifyReader
         if (!$descriptionFromPage && ($this->moduleCards[$file][1] ?? '') !== '') {
             $settings['description'] = $this->moduleCards[$file][1];
         }
+        // still none: its first paragraph, for its card on the Modules page (Grav's own summary would run its headings
+        // and text together). It stays in the text too, so the page is unchanged.
+        if (!isset($settings['description'])) {
+            $paragraph = self::firstParagraph(array_slice($lines, $i));
+            if ($paragraph !== '') {
+                $settings['description'] = $paragraph;
+            }
+        }
         // a module not in the sidebar opens from links but isn't listed, as in Docsify (a week not in the sidebar is
         // one still to come: unpublished, as in Open Course Space)
         if (!$isListed && !$isWeek) {
@@ -893,6 +923,26 @@ class CourseDocsifyReader
         }
         $page->yaml = $this->yaml($page->meta);
         return $page;
+    }
+
+    // The first plain paragraph in some lines: not a heading, image, list, quote, table, HTML or code; '' if none
+    private static function firstParagraph(array $lines): string
+    {
+        $paragraph = [];
+        foreach ($lines as $line) {
+            $line = trim($line);
+            if ($line === '') {
+                if (count($paragraph) > 0) break;
+                continue;
+            }
+            $isPlain = preg_match('/^(#|!\[|[-*+] |\d+\. |>|\||<|```|:)/', $line) !== 1;
+            if (!$isPlain) {
+                if (count($paragraph) > 0) break;
+                continue;
+            }
+            $paragraph[] = $line;
+        }
+        return implode(' ', $paragraph);
     }
 
     // Each heading from ## to ##### one level down (## Handouts → ### Handouts), leaving code as it is. Sections that

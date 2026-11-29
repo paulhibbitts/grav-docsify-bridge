@@ -202,7 +202,8 @@ $failed += report('Docsify guide comes back with the same text', sameText("$samp
 
 // 4. Docsify course → Grav, then Grav → Docsify → Grav: the second Grav version is the same as the first
 convert('course2grav', "$samples/docsify-course", "$work/kit-grav");
-convert('course2docsify', "$work/kit-grav/01.my-course", "$work/kit-docsify");
+$kitCourse = "$work/kit-grav/01.docsify-open-course-starter-kit";   // the course's folder is named after it
+convert('course2docsify', $kitCourse, "$work/kit-docsify");
 convert('course2grav', "$work/kit-docsify", "$work/kit-grav-again");
 $failed += report('Docsify course stays the same after another round trip', sameFiles("$work/kit-grav", "$work/kit-grav-again"));
 
@@ -250,7 +251,7 @@ $failed += report('A clean course moved back keeps its name, modules and home pa
 mkdir("$work/site/00.courses", 0700, true);
 file_put_contents("$work/site/00.courses/course-list.md", "---\ntitle: Courses\nvisible: false\n---\n\nTwo **example** courses.\n");
 copyFolder("$work/course-expected", "$work/site/01.cpt363-basic");
-copyFolder("$work/kit-grav/01.my-course", "$work/site/02.my-course");
+copyFolder($kitCourse, "$work/site/02.docsify-open-course-starter-kit");
 convert('courses2docsify', "$work/site", "$work/site-docsify");
 convert('courses2grav', "$work/site-docsify", "$work/site-back");
 $failed += report('Open Course Space site comes back identical', sameFiles("$work/site", "$work/site-back"));
@@ -325,20 +326,21 @@ if (!str_contains($firstPage, '[open educational resource](/glossary.md?id=gloss
 $failed += report('A Jumpstart guide\'s Glossary and callouts move to Grav, and its term still links to the Glossary', $differences);
 
 // 10b. A course from Jumpstart keeps its name in Grav: from its README.md (Docsify-This), or from a Starter Kit's
-//      index.html (name: '…'); its due-date badges, quiz button and schedule icons become Open Course Space shortcodes
+//      index.html (name: '…'), with its folder named after it; its due-date badges, quiz button and schedule icons
+//      become Open Course Space shortcodes, its weeks get descriptions, and its first week's banner becomes its card photo
 convert('course2grav', "$samples/jumpstart-course", "$work/jumpstart-course-grav");
 copyFolder("$samples/jumpstart-course", "$work/jumpstart-kit-course");
 unlink("$work/jumpstart-kit-course/README.md");
 file_put_contents("$work/jumpstart-kit-course/index.html", "<script>\n  window.\$docsify = {\n    name: 'My Kit Course',\n  };\n</script>\n");
 convert('course2grav', "$work/jumpstart-kit-course", "$work/jumpstart-kit-course-grav");
 $differences = [];
-if (!str_contains((string)@file_get_contents("$work/jumpstart-course-grav/01.my-course/course.md"), "title: 'My Open Course'")) {
+if (!str_contains((string)@file_get_contents("$work/jumpstart-course-grav/01.my-open-course/course.md"), "title: 'My Open Course'")) {
     $differences[] = 'the course from Docsify-This didn\'t get its name from its README.md';
 }
-if (!str_contains((string)@file_get_contents("$work/jumpstart-kit-course-grav/01.my-course/course.md"), "title: 'My Kit Course'")) {
+if (!str_contains((string)@file_get_contents("$work/jumpstart-kit-course-grav/01.my-kit-course/course.md"), "title: 'My Kit Course'")) {
     $differences[] = 'the course from a Starter Kit didn\'t get its name from its index.html';
 }
-$courseFolder = "$work/jumpstart-course-grav/01.my-course";
+$courseFolder = "$work/jumpstart-course-grav/01.my-open-course";
 $announcement = (string)@file_get_contents("$courseFolder/01.home/00._announcement/alert.md");
 if (!str_contains($announcement, '[badge]Due Fri Jan 8[/badge]') || !str_contains($announcement, '[button label="Take this week\'s quiz"')) {
     $differences[] = 'the home page\'s due-date badge or quiz button didn\'t become Grav shortcodes';
@@ -347,7 +349,21 @@ $schedule = (string)@file_get_contents("$courseFolder/03.schedule/course-page.md
 if (!str_contains($schedule, '[fa="keyboard"][/fa] An assignment [badge]Due Fri Jan 8[/badge]')) {
     $differences[] = 'the schedule\'s items didn\'t become Grav icons and badges';
 }
-$failed += report('A Jumpstart course keeps its name in Grav, with its badges, button and schedule items', $differences);
+// its weeks' cards on the Modules page show their first paragraph, not their headings run together
+$week = (string)@file_get_contents("$courseFolder/02.modules/02.module-01/course-page.md");
+if (!str_contains($week, "description: 'Introduce this week – what it covers and what to do first.'")) {
+    $differences[] = 'the first week has no description from its first paragraph';
+}
+// with its banner photo there, the course's card on the Courses page gets it (from the first week, as the home page
+// has none)
+copyFolder("$samples/jumpstart-course", "$work/jumpstart-photo-course");
+mkdir("$work/jumpstart-photo-course/images");
+copy("$samples/docsify-guide/viktor-forgacs-click-LNwIJHUtED4-unsplash.jpg", "$work/jumpstart-photo-course/images/pencils-banner.jpg");
+convert('course2grav', "$work/jumpstart-photo-course", "$work/jumpstart-photo-course-grav");
+if (!is_file("$work/jumpstart-photo-course-grav/01.my-open-course/headerimage/pencils-banner.jpg")) {
+    $differences[] = 'the course didn\'t get its first week\'s banner as its header image';
+}
+$failed += report('A Jumpstart course keeps its name and folder in Grav, with its badges, button, schedule items, week descriptions and card photo', $differences);
 
 removeFolder($work);
 if ($failed === 0) {
