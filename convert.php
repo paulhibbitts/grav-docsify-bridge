@@ -210,9 +210,16 @@ function findDocsifyFolder(string $dir): string
 
 // Saves bridge-notes.txt: what was moved, anything to check, and any tips. $courses: the courses converted,
 // listed instead of guides – a course's modules, or each course of several
-function writeNotes(string $file, array $guides, array $warnings, array $tips = [], array $courses = []): void
+function writeNotes(string $file, array $guides, array $warnings, array $tips = [], array $courses = [], array $publishSteps = []): void
 {
     $notes = ['Grav Docsify Bridge – notes', ''];
+    // for a Docsify download, how to publish it comes first
+    foreach ($publishSteps as $line) {
+        $notes[] = $line;
+    }
+    if (count($publishSteps) > 0) {
+        $notes[] = '';
+    }
     if (count($courses) === 1) {
         $course = $courses[0];
         $notes[] = 'Course moved: ' . count($course->modulesPage->children) . ' modules and ' . count($course->coursePages) . ' menu pages';
@@ -248,6 +255,50 @@ function writeNotes(string $file, array $guides, array $warnings, array $tips = 
         $notes[] = 'Tip: ' . $tip;
     }
     file_put_contents($file, implode("\n", $notes) . "\n");
+}
+
+// For a Docsify download: how to publish it on GitHub or Codeberg, with its Docsify-This link (the same settings
+// as the example sites on the converters' pages). $siteName: shown at the top of the site.
+function publishSteps(string $outDir, string $siteName): array
+{
+    $link = 'https://docsify-this.net/?basePath=https://raw.githubusercontent.com/YOUR-NAME/YOUR-REPO/main'
+        . '&homepage=home.md&sidebar=true&loadSidebar=_sidebar.md&loadNavbar=_navbar.md';
+    if (is_file($outDir . '/_footer.md')) {
+        $link .= '&loadFooter=_footer.md';
+    }
+    $link .= '&pagination=true&searchbox=true&collapsibleSidebarGroups=true&dark-mode=auto'
+        . '&name=' . rawurlencode($siteName) . '&zoom-images=true';
+
+    $steps = [
+        'Publish it with Docsify-This',
+        '1. Create a new public repository on GitHub (https://github.com/new) or Codeberg (https://codeberg.org/repo/create).',
+        '   New to them? Signing up is free.',
+        '2. Unzip this download and upload everything inside it – its files and folders, not the folder itself.',
+    ];
+    // GitHub's upload page takes up to 100 files at a time
+    if (countAllFiles($outDir) > 100) {
+        $steps[] = '   It has more than 100 files, the most GitHub takes at a time, so upload it in parts – a few folders at a time.';
+    }
+    $replace = 'your user name for YOUR-NAME and the repository\'s name for YOUR-REPO';
+    if ($siteName === 'Your Site Name') {
+        $replace = 'your user name for YOUR-NAME, the repository\'s name for YOUR-REPO and your site\'s name for Your%20Site%20Name';
+    }
+    $steps[] = '3. Open your site with this Docsify-This link, with ' . $replace . ':';
+    $steps[] = '   ' . $link;
+    $steps[] = '   On Codeberg, change the basePath to https://raw.codeberg.page/YOUR-NAME/YOUR-REPO';
+    $steps[] = 'Or, for a site with its own web address, put the files in a Docsify Starter Kit\'s docs/ folder.';
+    return $steps;
+}
+
+// Counts every file in a folder and its subfolders
+function countAllFiles(string $dir): int
+{
+    $count = 0;
+    $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS));
+    foreach ($files as $file) {
+        $count++;
+    }
+    return $count;
 }
 
 function zipFolder(string $dir, string $zipFile): void
@@ -534,9 +585,9 @@ if ($repo !== null) {
     }
     $tips[] = 'to use your Grav site\'s favicon, copy it from user/themes/mytheme/images/favicon/ into the Docsify site and add '
         . '&loadFavicon= with its file name (such as favicon.png) to the Docsify-This link';
-    // a course footer that's more than a Grav credit (such as a licence) is kept as _footer.md
-    $footers = array_merge(glob($work . '/out/_footer.md'), glob($work . '/out/*/_footer.md'));
-    if (count($footers) > 0) {
+    // a course footer kept as _footer.md in a course folder (the top one is already in the Docsify-This link)
+    $footers = glob($work . '/out/*/_footer.md');
+    if (count($footers) > 0 && !is_file($work . '/out/_footer.md')) {
         $tips[] = 'to show the course footer (_footer.md), add &loadFooter=_footer.md to the Docsify-This link';
     }
     // Open Course Space updates a course home's This Week section by date; a Docsify page can't, so it stays as moved
@@ -620,7 +671,18 @@ if ($course !== null && count($courses) === 0) {
 if ($direction === 'docsify' && !$keepNotes) {
     Helpers::removeGravNotes($work . '/out');
 }
-writeNotes($work . '/out/bridge-notes.txt', $guides, $warnings, $tips, $courses);
+// a Docsify download starts its notes with how to publish it, named after its guide or course
+$publish = [];
+if ($direction === 'docsify') {
+    $siteName = 'Your Site Name';
+    if (count($courses) === 1 && $courses[0]->coursePage !== null) {
+        $siteName = $courses[0]->coursePage->title();
+    } elseif (count($courses) === 0 && count($guides) === 1) {
+        $siteName = $guides[0]->title();
+    }
+    $publish = publishSteps($work . '/out', $siteName);
+}
+writeNotes($work . '/out/bridge-notes.txt', $guides, $warnings, $tips, $courses, $publish);
 
 // ---- a preview: sample pages instead of the zip ----
 
