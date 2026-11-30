@@ -228,7 +228,8 @@
 
     <form id="zip-form">
       <div class="drop-zone border-2 border-dashed border-stone-300 dark:border-stone-600 rounded-lg py-5 px-8 text-center cursor-pointer bg-stone-50 dark:bg-[#1e2023] transition-colors duration-150 hover:border-sky-400 hover:bg-sky-50 dark:hover:bg-sky-950" id="drop-zone" role="button" tabindex="0" aria-label="Upload a zip file – click or press Enter to browse">
-        <div class="text-[2rem] mb-2" aria-hidden="true">⬆</div>
+        <!-- an upload icon in the page's own colour, matching the download icon on the button -->
+        <div class="flex justify-center mb-2 text-sky-700 dark:text-sky-400" aria-hidden="true"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4"/><path d="m7 9 5-5 5 5"/><path d="M5 20h14"/></svg></div>
         <p class="text-[16px] font-medium mb-1">Drop your .zip file here</p>
         <p class="text-[16px] text-stone-500 dark:text-stone-400">or click to browse – max 200 MB</p>
         <input type="file" name="site" id="file-input" accept=".zip" class="hidden">
@@ -317,7 +318,7 @@
     Starting from scratch? Try the <a href="https://docsify-site-creator.hibbittsdesign.org/" class="underline underline-offset-2">Docsify Site Creator</a>.
   </div>
   <div class="text-[16px] text-stone-500 dark:text-stone-400 text-center mt-4 mb-4 max-w-[60ch] mx-auto">
-    Repos and uploads are processed in a temporary folder and deleted immediately afterwards. Nothing is stored on the server.
+    Repos and uploads are processed in a temporary folder and deleted immediately afterwards. Nothing is stored on the web server.
   </div>
   <div class="text-[16px] text-stone-500 dark:text-stone-400 text-center mt-4 max-w-[60ch] mx-auto">
     Built by Paul Hibbitts and Claude Code ·
