@@ -68,7 +68,11 @@ changes their Docsify output once deployed. Its upload limits are in its own `.u
 ## Working with Paul
 
 - Paul makes all commits and pushes, and deploys. Suggest a commit message as one plain sentence, with no colon.
-- Keep code readable for junior and intermediate developers: plain steps, clear names, brief comments on why.
+- Keep code readable for junior and intermediate developers: plain steps, clear names, brief comments on why
+  – plain if/else steps, no `??`, arrow functions or template literals.
+- `assets/shared.css` (also used on hibbittsdesign.org) and `assets/tools.css` (the five Docsify and Grav Site Tools
+  pages) are copies kept the same by hand: after changing one, copy it to the other repos. A page's own styles stay
+  in its `<style>` block.
 - Use en dashes (–), never em dashes, in anything people read.
 - Say "web server", never a bare "server".
 - Converted pages should look like Docsify-This and its Starter Kits as they are – no extra styling that makes them

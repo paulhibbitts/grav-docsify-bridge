@@ -77,7 +77,10 @@ class CourseDocsifyReader
         }
         $this->course = '/' . Helpers::slugFromFolder($site->courseFolder);
         // the home page's folder ('01.home'): a page in a folder inside it is one of the home page's own pages
-        $homeFolder = isset($homeNote['file']) ? dirname($homeNote['file']) : '';
+        $homeFolder = '';
+        if (isset($homeNote['file'])) {
+            $homeFolder = dirname($homeNote['file']);
+        }
         // every page's Grav address first, for the links between them
         foreach ($notedPages as $file => $note) {
             $gravFile = $note['where']['file'];
@@ -116,7 +119,10 @@ class CourseDocsifyReader
             if (self::isModulesListFile($gravFile)) {
                 // the Modules (or Weekly Units) page's note: in _sidebar.md, or in home.md when the course has no home page
                 $site->modulesPage = $this->notedPage('modules', $note, '');
-                $site->modulesPage->body = $note['where']['body'] ?? '';
+                $site->modulesPage->body = '';
+                if (isset($note['where']['body'])) {
+                    $site->modulesPage->body = $note['where']['body'];
+                }
                 continue;
             }
             if ($file === 'home.md') {
@@ -152,7 +158,7 @@ class CourseDocsifyReader
             $page = $this->notedPage($kind, $note, $this->authorText($rest, $note));
             $this->addNotedImages($page, $note);
             if ($kind === 'menu') {
-                $this->updateTitle($page, $note['rest'], $this->navbar[$file] ?? '');
+                $this->updateTitle($page, $note['rest'], Helpers::valueOr($this->navbar, $file, ''));
                 $site->coursePages[] = $page;
             } elseif ($kind === 'sidebar') {
                 $site->courseSidebar = $page;
@@ -180,11 +186,14 @@ class CourseDocsifyReader
         }
         $site->modulesPage->children = array_values($modules);
         // menu pages in Grav's order (05.schedule, 06.topics …)
-        usort($site->coursePages, function ($a, $b) {
-            return strnatcmp($a->folder, $b->folder);
-        });
+        usort($site->coursePages, [$this, 'compareFolders']);
         $this->noteOtherPages(array_keys($notedPages));
         return $site;
+    }
+
+    private function compareFolders(Page $a, Page $b): int
+    {
+        return strnatcmp($a->folder, $b->folder);
     }
 
     // The Modules page's file: '02.modules/module.md', a Weekly Units page ('02.weekly-units/blog.md'), or the plain
@@ -303,7 +312,10 @@ class CourseDocsifyReader
     {
         $title = $this->newCourseTitle();
         // the course's folder, and so its address, from its name: My Open Course → 01.my-open-course (/my-open-course)
-        $site->courseFolder = $this->courseFolder !== '' ? $this->courseFolder : '01.' . Helpers::slugify($title);
+        $site->courseFolder = $this->courseFolder;
+        if ($site->courseFolder === '') {
+            $site->courseFolder = '01.' . Helpers::slugify($title);
+        }
         $settings = ['title' => $title, 'published' => true, 'hide_from_menu' => true];
         if ($this->courseDescription !== '') {
             $settings['description'] = $this->courseDescription;
@@ -320,7 +332,7 @@ class CourseDocsifyReader
         $page = $this->notedPage('module', $note, $this->authorText($note['rest'], $note));
         $this->addNotedImages($page, $note);
         $changes = [];
-        $label = $this->sidebar['modules'][$file] ?? '';
+        $label = Helpers::valueOr($this->sidebar['modules'], $file, '');
         if ($label !== '' && $label !== $page->title()) {
             $changes['title'] = $label;
         }
@@ -429,7 +441,11 @@ class CourseDocsifyReader
     // another page had an image of the same name
     private function addNotedImages(Page $page, array $note): void
     {
-        foreach ($note['where']['images'] ?? [] as $image) {
+        $images = [];
+        if (isset($note['where']['images'])) {
+            $images = $note['where']['images'];
+        }
+        foreach ($images as $image) {
             $image = basename((string)$image);
             $candidates = ['images/' . $page->slug() . '-' . $image, 'images/' . $image];
             $chosen = '';
@@ -465,6 +481,7 @@ class CourseDocsifyReader
     private function withSidebarGroups(string $rest): string
     {
         $groups = $this->sidebar['groups'];
+        // a group's place: <!-- grav:sidebar-group {"layout":"## {heading}\n{link}"} -->
         $rest = preg_replace_callback('/<!-- grav:sidebar-group (\{.*?\}) -->/', function ($match) use (&$groups) {
             $group = array_shift($groups);
             if ($group === null) {
@@ -583,8 +600,12 @@ class CourseDocsifyReader
         }
         if ($isWeekly && count($unlisted) > 0) {
             // weeks still to come, as in Open Course Space
-            $this->notes[] = implode(', ', $unlisted) . (count($unlisted) === 1 ? ' isn\'t' : ' aren\'t') . ' in the sidebar, so '
-                . (count($unlisted) === 1 ? 'it\'s an unpublished week' : 'they\'re unpublished weeks') . ' (publish them in Grav when they start)';
+            if (count($unlisted) === 1) {
+                $status = ' isn\'t in the sidebar, so it\'s an unpublished week';
+            } else {
+                $status = ' aren\'t in the sidebar, so they\'re unpublished weeks';
+            }
+            $this->notes[] = implode(', ', $unlisted) . $status . ' (publish them in Grav when they start)';
         } elseif (count($unlisted) === 1) {
             $this->notes[] = $unlisted[0] . ' isn\'t in the sidebar, so it\'s a hidden module (it opens from links, but isn\'t listed)';
         } elseif (count($unlisted) > 1) {
@@ -612,14 +633,18 @@ class CourseDocsifyReader
         }
         // the pages inside modules, and the home page's own pages (as this bridge writes them)
         $pageFiles = [];
-        foreach ($this->sidebar['modulePages'] ?? [] as $moduleFile => $pages) {
+        $modulePages = Helpers::valueOr($this->sidebar, 'modulePages', []);
+        foreach ($modulePages as $moduleFile => $pages) {
             foreach (array_keys($pages) as $file) {
                 $this->addresses[$file] = $this->course . '/' . $unitsSlug . '/' . basename($moduleFile, '.md') . '/' . self::modulePageSlug($file);
                 $pageFiles[] = $file;
             }
         }
         $this->homeCards = $this->homePageCards($this->readFile('home.md'));
-        $this->moduleCards = is_file($this->dir . '/modules.md') ? $this->cardsIn($this->readFile('modules.md')) : [];
+        $this->moduleCards = [];
+        if (is_file($this->dir . '/modules.md')) {
+            $this->moduleCards = $this->cardsIn($this->readFile('modules.md'));
+        }
         foreach (array_keys($this->homeCards) as $file) {
             $this->addresses[$file] = $this->course . '/home/' . substr(basename($file, '.md'), strlen('home-'));
             $pageFiles[] = $file;
@@ -644,8 +669,11 @@ class CourseDocsifyReader
             $module = $this->moduleFromDocsify($file, sprintf('%02d', $index + 1), $isListed, $isWeekly);
             $pageNumber = 1;
             $pageCards = $this->cardsIn($this->readFile($file));
-            foreach ($this->sidebar['modulePages'][$file] ?? [] as $pageFile => $label) {
-                $description = $pageCards[$pageFile][1] ?? '';
+            foreach ($this->sidebarPages($file) as $pageFile => $label) {
+                $description = '';
+                if (isset($pageCards[$pageFile][1])) {
+                    $description = $pageCards[$pageFile][1];
+                }
                 $module->children[] = $this->pageFromDocsify('module-page', $module->folder . '/' . sprintf('%02d', $pageNumber) . '.' . self::modulePageSlug($pageFile), $pageFile, $label, $description);
                 $pageNumber++;
             }
@@ -710,6 +738,7 @@ class CourseDocsifyReader
             }
         }
         $number = 0;
+        // <blockquote class="announcement">…</blockquote> → an announcement part, shown with [plugin:page-inject]
         $text = preg_replace_callback('/<blockquote class="announcement">\s*\n(.*?)\n\s*<\/blockquote>/s', function ($match) use ($home, &$number) {
             $slug = '_announcement' . ($number === 0 ? '' : '-' . ($number + 1));
             $part = $this->newPage('home-part', '01.home/' . sprintf('%02d', $number) . '.' . $slug, 'alert.md', [
@@ -724,8 +753,13 @@ class CourseDocsifyReader
         $text = self::withoutCardList($text, array_keys($this->homeCards));
         if (preg_match('/\n*Licensed under (?:\[([^\]]+)\]\(([^)\s]+)\)|([^\n]+?))\.\s*$/', $text, $license) === 1) {
             $site->coursePage->meta['show_oer_attribution'] = true;
-            $site->coursePage->meta['license'] = ($license[1] ?? '') !== '' ? $license[1] : $license[3];
-            if (($license[2] ?? '') !== '') {
+            // [name](url), or the name on its own
+            $licenseName = Helpers::valueOr($license, 1, '');
+            if ($licenseName === '') {
+                $licenseName = $license[3];
+            }
+            $site->coursePage->meta['license'] = $licenseName;
+            if (Helpers::valueOr($license, 2, '') !== '') {
                 $site->coursePage->meta['license_url'] = $license[2];
             }
             $site->coursePage->yaml = $this->yaml($site->coursePage->meta);
@@ -733,7 +767,9 @@ class CourseDocsifyReader
         }
         $home->body = $this->toGravText(trim($text), $home, 'home.md');
         $pageNumber = count($home->children) + 1;
-        foreach ($this->homeCards as $file => [$title, $description]) {
+        foreach ($this->homeCards as $file => $card) {
+            $title = $card[0];
+            $description = $card[1];
             $slug = substr(basename($file, '.md'), strlen('home-'));
             $home->children[] = $this->pageFromDocsify('home-page', '01.home/' . sprintf('%02d', $pageNumber) . '.' . $slug, $file, $title, $description);
             $pageNumber++;
@@ -745,7 +781,13 @@ class CourseDocsifyReader
     // home-page file => [title, description]
     private function homePageCards(string $text): array
     {
-        return array_filter($this->cardsIn($text), fn($file) => str_starts_with($file, 'home-'), ARRAY_FILTER_USE_KEY);
+        $cards = [];
+        foreach ($this->cardsIn($text) as $file => $card) {
+            if (str_starts_with($file, 'home-')) {
+                $cards[$file] = $card;
+            }
+        }
+        return $cards;
     }
 
     // Every card in a card list that links to a page of the site (as this bridge writes the Modules page, a module's
@@ -760,11 +802,19 @@ class CourseDocsifyReader
             if (preg_match('/^## \[([^\]]+)\]\((?:[^)\s]*\/)?([a-z0-9-]+)\.md\)|<h2><a href="#\/(?:[^"]*\/)?([a-z0-9-]+)">([^<]+)<\/a>/m', $card, $link) !== 1) {
                 continue;
             }
-            $file = ($link[2] ?? '') !== '' ? $link[2] . '.md' : $link[3] . '.md';
+            // the Markdown link's page, or else the HTML link's
+            $name = Helpers::valueOr($link, 2, '');
+            if ($name === '') {
+                $name = $link[3];
+            }
+            $file = $name . '.md';
             if (!is_file($this->dir . '/' . $file)) {
                 continue;
             }
-            $title = ($link[1] ?? '') !== '' ? $link[1] : $link[4];
+            $title = Helpers::valueOr($link, 1, '');
+            if ($title === '') {
+                $title = $link[4];
+            }
             // the card's text after its heading line is the page's description
             $description = trim(preg_replace('/^.*?(?:<\/h2>|<!--\s*\{docsify-ignore\}\s*-->)\s*/s', '', $card));
             $cards[$file] = [$title, $description === '<p></p>' ? '' : $description];
@@ -792,6 +842,15 @@ class CourseDocsifyReader
         return preg_replace('/^module-\d+-\d+-/', '', basename($file, '.md'));
     }
 
+    // A module's pages as the sidebar lists them: page file => label
+    private function sidebarPages(string $moduleFile): array
+    {
+        if (!isset($this->sidebar['modulePages'][$moduleFile])) {
+            return [];
+        }
+        return $this->sidebar['modulePages'][$moduleFile];
+    }
+
     // The text without a card list (<div class="card-list…">…</div>) whose cards all link to these pages – a list this
     // bridge made from the pages' settings
     private static function withoutCardList(string $text, array $files): string
@@ -816,7 +875,7 @@ class CourseDocsifyReader
     private function moduleFromDocsify(string $file, string $number, bool $isListed, bool $isWeek = false): Page
     {
         $slug = basename($file, '.md');
-        $label = $this->sidebar['modules'][$file] ?? Helpers::titleFromSlug($slug);
+        $label = Helpers::valueOr($this->sidebar['modules'], $file, Helpers::titleFromSlug($slug));
         $settings = ['title' => $label];
         $lines = explode("\n", str_replace("\r\n", "\n", $this->readFile($file)));
         $i = $this->skipBlankLines($lines, 0);
@@ -824,7 +883,8 @@ class CourseDocsifyReader
         // a week starts with its # heading (Week 4 (May 30 - Jun 5)), then its banner – and so may a module (# Module 4,
         // then its banner): the heading is its title
         $headingFirst = isset($lines[$i]) && str_starts_with($lines[$i], '# ');
-        $bannerNext = preg_match('/:class=banner-image/', $lines[$this->skipBlankLines($lines, $i + 1)] ?? '') === 1;
+        $nextLine = Helpers::valueOr($lines, $this->skipBlankLines($lines, $i + 1), '');
+        $bannerNext = preg_match('/:class=banner-image/', $nextLine) === 1;
         if ($headingFirst && ($isWeek || $bannerNext)) {
             if (!isset($this->sidebar['modules'][$file])) {
                 $settings['title'] = trim(substr($lines[$i], 2));
@@ -874,7 +934,7 @@ class CourseDocsifyReader
         // without one on the page, the description is its card's text on the Modules page (already the module's text, so
         // no heading is added for it)
         $descriptionFromPage = isset($settings['description']);
-        if (!$descriptionFromPage && ($this->moduleCards[$file][1] ?? '') !== '') {
+        if (!$descriptionFromPage && isset($this->moduleCards[$file][1]) && $this->moduleCards[$file][1] !== '') {
             $settings['description'] = $this->moduleCards[$file][1];
         }
         // still none: its first paragraph, for its card on the Modules page (Grav's own summary would run its headings
@@ -897,11 +957,15 @@ class CourseDocsifyReader
             $page = $this->newPage('module', '02.modules/' . $number . '.' . $slug, 'course-page.md', $settings);
         }
         $body = trim(implode("\n", array_slice($lines, $i)));
-        $body = trim(self::withoutCardList($body, array_keys($this->sidebar['modulePages'][$file] ?? [])));
+        $body = trim(self::withoutCardList($body, array_keys($this->sidebarPages($file))));
         if ($headerImage !== null) {
             // the header image goes beside the page like its other images; Open Course Space shows it at the top
             $this->addImage($page, $headerImage[2], $file);
-            $page->meta = array_merge($page->meta, $isWeek ? ['header_image_file' => basename($headerImage[2])] : ['header_image' => true, 'header_image_file' => basename($headerImage[2])]);
+            $headerSettings = ['header_image' => true, 'header_image_file' => basename($headerImage[2])];
+            if ($isWeek) {
+                $headerSettings = ['header_image_file' => basename($headerImage[2])];
+            }
+            $page->meta = array_merge($page->meta, $headerSettings);
             if ($headerImage[1] !== '') {
                 $page->meta['header_image_alt_text'] = $headerImage[1];
             }

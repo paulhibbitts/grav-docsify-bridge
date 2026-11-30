@@ -45,12 +45,16 @@ class CourseDocsifyWriter
         $modulesPage = $site->modulesPage;
         $this->course = '/' . Helpers::slugFromFolder($site->courseFolder);
         $lineLimits = [0 => '', 2 => ' card-lines-2', 3 => ' card-lines-3'];
-        $this->cardLines = $lineLimits[(int)($modulesPage->meta['card_description_lines'] ?? 2)] ?? ' card-lines-2';
+        $lineLimit = (int)Helpers::valueOr($modulesPage->meta, 'card_description_lines', 2);
+        $this->cardLines = Helpers::valueOr($lineLimits, $lineLimit, ' card-lines-2');
 
         // every page's address first, so links between them are converted. The Modules page gets a page of its own
         // only when it has module cards worth showing (see hasModuleCards()); otherwise links to it go to the course home.
         $modulesPath = $this->course . '/' . $modulesPage->slug();
-        $modulesFile = self::hasModuleCards($modulesPage) ? $modulesPage->slug() . '.md' : 'home.md';
+        $modulesFile = 'home.md';
+        if (self::hasModuleCards($modulesPage)) {
+            $modulesFile = $modulesPage->slug() . '.md';
+        }
         $this->addresses = [$this->course => 'home.md', $this->course . '/home' => 'home.md', $modulesPath => $modulesFile];
         foreach ($modulesPage->children as $module) {
             $this->addresses[$modulesPath . '/' . $module->slug()] = $module->slug() . '.md';
@@ -189,7 +193,7 @@ class CourseDocsifyWriter
     {
         $cards = [];
         foreach ($module->children as $page) {
-            if (($page->meta['visible'] ?? true) === false || ($page->meta['published'] ?? true) === false) {
+            if (Helpers::valueOr($page->meta, 'visible', true) === false || Helpers::valueOr($page->meta, 'published', true) === false) {
                 continue;
             }
             $pageFile = basename(self::modulePageFile($module, $page), '.md');
@@ -221,9 +225,13 @@ class CourseDocsifyWriter
     // The modules that are shown (not hidden or unpublished)
     private static function listedModules(Page $modulesPage): array
     {
-        return array_values(array_filter($modulesPage->children, function ($module) {
-            return ($module->meta['visible'] ?? true) !== false && ($module->meta['published'] ?? true) !== false;
-        }));
+        $modules = [];
+        foreach ($modulesPage->children as $module) {
+            if (Helpers::valueOr($module->meta, 'visible', true) !== false && Helpers::valueOr($module->meta, 'published', true) !== false) {
+                $modules[] = $module;
+            }
+        }
+        return $modules;
     }
 
     // The Modules page, as Grav shows it: its title and description, then a card for each module, with its Image
@@ -242,7 +250,10 @@ class CourseDocsifyWriter
         $withImages = false;
         $withDescriptions = false;
         foreach ($modules as $module) {
-            $images[$module->slug()] = $module->setting('image') !== '' ? $this->copyImage($module, $module->setting('image')) : '';
+            $images[$module->slug()] = '';
+            if ($module->setting('image') !== '') {
+                $images[$module->slug()] = $this->copyImage($module, $module->setting('image'));
+            }
             $withImages = $withImages || $images[$module->slug()] !== '';
             $withDescriptions = $withDescriptions || $module->setting('description') !== '';
         }
@@ -265,7 +276,8 @@ class CourseDocsifyWriter
             $cards = array_merge($cards, $card, ['</div>', '']);
         }
         $listClasses = [1 => 'card-list-rows', 2 => 'card-list', 3 => 'card-list-sections'];
-        $listClass = $listClasses[(int)($modulesPage->meta['cards_per_row'] ?? 2)] ?? 'card-list';
+        $perRow = (int)Helpers::valueOr($modulesPage->meta, 'cards_per_row', 2);
+        $listClass = Helpers::valueOr($listClasses, $perRow, 'card-list');
         // portrait module images are shown whole, as Grav does (the images are already copied into images/)
         $imageFiles = [];
         foreach (array_filter($images) as $image) {
@@ -419,7 +431,7 @@ class CourseDocsifyWriter
     private static function licenseLine(Site $site): array
     {
         $course = $site->coursePage;
-        if ($course === null || ($course->meta['show_oer_attribution'] ?? false) !== true) {
+        if ($course === null || Helpers::valueOr($course->meta, 'show_oer_attribution', false) !== true) {
             return [];
         }
         if ($course->setting('attribution_text') !== '') {
@@ -441,7 +453,13 @@ class CourseDocsifyWriter
         if ($site->courseHome === null) {
             return [];
         }
-        return array_values(array_filter($site->courseHome->children, fn($page) => $page->kind === 'home-page'));
+        $pages = [];
+        foreach ($site->courseHome->children as $page) {
+            if ($page->kind === 'home-page') {
+                $pages[] = $page;
+            }
+        }
+        return $pages;
     }
 
     // One of the home page's own pages: its title as its heading, then its text
@@ -639,7 +657,7 @@ class CourseDocsifyWriter
         }
         foreach ($modulesPage->children as $module) {
             // hidden or unpublished modules aren't listed
-            if (($module->meta['visible'] ?? true) === false || ($module->meta['published'] ?? true) === false) {
+            if (Helpers::valueOr($module->meta, 'visible', true) === false || Helpers::valueOr($module->meta, 'published', true) === false) {
                 continue;
             }
             if (count($module->children) === 0) {
@@ -650,7 +668,7 @@ class CourseDocsifyWriter
             $lines[] = '- ' . $module->title();
             $lines[] = '  - [' . Helpers::overviewLabel($module->title(), true) . '](' . $module->slug() . '.md)';
             foreach ($module->children as $page) {
-                if (($page->meta['visible'] ?? true) !== false && ($page->meta['published'] ?? true) !== false) {
+                if (Helpers::valueOr($page->meta, 'visible', true) !== false && Helpers::valueOr($page->meta, 'published', true) !== false) {
                     $lines[] = '  - [' . $page->title() . '](' . self::modulePageFile($module, $page) . ')';
                 }
             }
@@ -792,7 +810,7 @@ class CourseDocsifyWriter
         // portrait course images are shown whole, as Grav does (each is already copied into its course's folder)
         $bannerFiles = [];
         foreach ($courses as $course) {
-            if (($courseBanners[$course->courseFolder] ?? '') !== '') {
+            if (Helpers::valueOr($courseBanners, $course->courseFolder, '') !== '') {
                 $bannerFiles[] = $out . '/' . Helpers::slugFromFolder($course->courseFolder) . '/' . $courseBanners[$course->courseFolder];
             }
         }

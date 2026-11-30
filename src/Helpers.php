@@ -39,6 +39,15 @@ class Helpers
         return ucwords(str_replace(['-', '_'], ' ', $slug));
     }
 
+    // $values[$key], or $default when it's missing or null – e.g. valueOr($page->meta, 'visible', true)
+    public static function valueOr(array $values, $key, $default)
+    {
+        if (isset($values[$key])) {
+            return $values[$key];
+        }
+        return $default;
+    }
+
     public static function isImage(string $fileName): bool
     {
         $extension = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
@@ -153,8 +162,9 @@ class Helpers
         }
         // the front matter's lines written as "." (see gravNote())
         $yamlLines = explode("\n", $match[2]);
-        foreach ($where['lines'] ?? [] as $number => $line) {
-            if (is_string($line) && ($yamlLines[$number] ?? '') === '.') {
+        $savedLines = self::valueOr($where, 'lines', []);
+        foreach ($savedLines as $number => $line) {
+            if (is_string($line) && self::valueOr($yamlLines, $number, '') === '.') {
                 $yamlLines[$number] = $line;
             }
         }
@@ -169,7 +179,10 @@ class Helpers
     // Whether an image is portrait (taller than wide, such as a book cover). $file: its path on disk
     public static function isPortrait(string $file): bool
     {
-        $size = is_file($file) ? getimagesize($file) : false;
+        $size = false;
+        if (is_file($file)) {
+            $size = getimagesize($file);
+        }
         return $size !== false && $size[1] > $size[0];
     }
 
@@ -313,6 +326,7 @@ class Helpers
 
     public static function showCode(string $markdown, array $codeParts): string
     {
+        // hideCode()'s placeholder: CODE_MARK, the part's number, CODE_MARK
         return preg_replace_callback('/' . self::CODE_MARK . '(\d+)' . self::CODE_MARK . '/u', function ($match) use ($codeParts) {
             return $codeParts[(int)$match[1]];
         }, $markdown);
@@ -389,7 +403,7 @@ class Helpers
             $linesBefore = explode("\n", substr($text, 0, $match[0][1]));
             $lineAfter = explode("\n", substr($text, $match[0][1] + strlen($match[0][0])))[0];
             // the note is the line above the embed's HTML, so it's two lines up when the blank lines come after
-            $noteBefore = self::isEmbedNote($linesBefore[count($linesBefore) - 2] ?? '');
+            $noteBefore = self::isEmbedNote(self::valueOr($linesBefore, count($linesBefore) - 2, ''));
             $noteAfter = self::isEmbedNote($lineAfter);
             return ($noteBefore || $noteAfter) ? "\n\n\n" : "\n\n";
         }, $text, -1, $count, PREG_OFFSET_CAPTURE);

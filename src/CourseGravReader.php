@@ -66,7 +66,7 @@ class CourseGravReader extends GravReader
             $page = $this->readPage($pagesDir, $name, $file, 'menu');
             if ($this->isMenuPage($name, $file, $page)) {
                 $site->coursePages[] = $page;
-            } elseif (Helpers::isNumbered($name) && ($page->meta['routable'] ?? true) !== false) {
+            } elseif (Helpers::isNumbered($name) && Helpers::valueOr($page->meta, 'routable', true) !== false) {
                 $this->notes[] = $page->title() . ' (' . $name . ') isn\'t part of the modules, so it wasn\'t moved';
             }
         }
@@ -133,7 +133,7 @@ class CourseGravReader extends GravReader
     // A numbered, visible course page (not the blog or other page types)
     private function isMenuPage(string $name, string $file, Page $page): bool
     {
-        $isVisible = ($page->meta['visible'] ?? true) !== false && ($page->meta['routable'] ?? true) !== false;
+        $isVisible = Helpers::valueOr($page->meta, 'visible', true) !== false && Helpers::valueOr($page->meta, 'routable', true) !== false;
         return Helpers::isNumbered($name) && $file === 'course-page.md' && $isVisible;
     }
 }

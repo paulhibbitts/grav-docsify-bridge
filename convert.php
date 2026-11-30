@@ -288,25 +288,25 @@ function parseRepoAddress(string $address): ?array
 
     // GitHub
     if (preg_match('#^https?://github\.com/(' . $name . ')/(' . $name . ')(?:/tree/(' . $name . ')(/[^?\#]*)?)?/?$#', $address, $found) === 1) {
-        $branch = $found[3] ?? '';
-        $folder = $found[4] ?? '';
+        $branch = Helpers::valueOr($found, 3, '');
+        $folder = Helpers::valueOr($found, 4, '');
         return ['host' => 'github', 'owner' => $found[1], 'repo' => preg_replace('/\.git$/', '', $found[2]), 'branch' => $branch, 'folder' => trim($folder, '/')];
     }
     if (preg_match('#^https?://raw\.githubusercontent\.com/(' . $name . ')/(' . $name . ')/(' . $name . ')(/[^?\#]*)?/?$#', $address, $found) === 1) {
-        $folder = $found[4] ?? '';
+        $folder = Helpers::valueOr($found, 4, '');
         return ['host' => 'github', 'owner' => $found[1], 'repo' => $found[2], 'branch' => $found[3], 'folder' => trim($folder, '/')];
     }
 
     // Codeberg
     if (preg_match('#^https?://codeberg\.org/(' . $name . ')/(' . $name . ')(?:/src/branch/(' . $name . ')(/[^?\#]*)?)?/?$#', $address, $found) === 1) {
-        $branch = $found[3] ?? '';
-        $folder = $found[4] ?? '';
+        $branch = Helpers::valueOr($found, 3, '');
+        $folder = Helpers::valueOr($found, 4, '');
         return ['host' => 'codeberg', 'owner' => $found[1], 'repo' => preg_replace('/\.git$/', '', $found[2]), 'branch' => $branch, 'folder' => trim($folder, '/')];
     }
     // raw.codeberg.page: an optional @branch comes right after the repo, otherwise it's the default branch
     if (preg_match('#^https?://raw\.codeberg\.page/(' . $name . ')/(' . $name . ')(?:/@(' . $name . '))?(/[^?\#]*)?/?$#', $address, $found) === 1) {
-        $branch = $found[3] ?? '';
-        $folder = $found[4] ?? '';
+        $branch = Helpers::valueOr($found, 3, '');
+        $folder = Helpers::valueOr($found, 4, '');
         return ['host' => 'codeberg', 'owner' => $found[1], 'repo' => $found[2], 'branch' => $branch, 'folder' => trim($folder, '/')];
     }
     return null;

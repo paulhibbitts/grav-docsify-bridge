@@ -122,7 +122,10 @@ class DocsifyWriter
         if ($this->single && count($menuLinks) > 0) {
             // the site's name first, linked home: Docsify-This shows it at the top of pages without a sidebar, and
             // on phones, where the sidebar starts closed
-            $name = $guide->setting('menu') !== '' ? $guide->setting('menu') : $guide->title();
+            $name = $guide->setting('menu');
+            if ($name === '') {
+                $name = $guide->title();
+            }
             $this->siteMenuLinks = array_merge(['- [' . $name . '](home.md ":class=site-title")'], $menuLinks);
         } elseif ($this->single) {
             // a single guide without menu pages has no navbar, as in the Docsify-This Guide Site template: the guide's
@@ -149,10 +152,13 @@ class DocsifyWriter
         $label = $guide->setting('section_label');
         if (!array_key_exists('section_label', $guide->meta)) {
             // a guide copied from Helios Open Reader may turn on Show Section Label without a label: "Section"
-            $label = ($guide->meta['show_section_label'] ?? false) ? 'Section' : '';
+            $label = '';
+            if (Helpers::valueOr($guide->meta, 'show_section_label', false)) {
+                $label = 'Section';
+            }
         }
         // (Show Section Label off is any false-like value, as in the theme; numbered must be false itself)
-        $hidden = !($guide->meta['show_section_label'] ?? true) || ($section->meta['numbered'] ?? true) === false;
+        $hidden = !Helpers::valueOr($guide->meta, 'show_section_label', true) || Helpers::valueOr($section->meta, 'numbered', true) === false;
         if ($label === '' || $hidden) {
             return '';
         }
@@ -249,7 +255,9 @@ class DocsifyWriter
                 $head[] = '# ' . $page->title();
             }
             $hideSidebar = ['<!-- Hides the sidebar on this page -->', self::HIDE_SIDEBAR];
-            [$body, $glossary] = $this->withGlossary($page, $body, []);
+            $withGlossary = $this->withGlossary($page, $body, []);
+            $body = $withGlossary[0];
+            $glossary = $withGlossary[1];
             if (count($glossary) > 0) {
                 $hideSidebar = array_merge($glossary, [''], $hideSidebar);
             }
@@ -263,6 +271,12 @@ class DocsifyWriter
     private function compareMenuOrder(Page $a, Page $b): int
     {
         return $this->menuOrder($a) <=> $this->menuOrder($b);
+    }
+
+    // A to Z by term, for usort()
+    private function compareTerms(array $a, array $b): int
+    {
+        return strnatcasecmp($a['term'], $b['term']);
     }
 
     // Grav's menu_order setting; pages without one come last
@@ -292,7 +306,7 @@ class DocsifyWriter
         // the sections as the guide's Cards Per Row setting shows them in Grav: one per row (a guide's default) is
         // Docsify-This's card-list-rows (one card per row), as long as no section has an image; two per row is
         // card-list, and three per row card-list-sections
-        $perRow = (int)($guide->meta['cards_per_row'] ?? 1);
+        $perRow = (int)Helpers::valueOr($guide->meta, 'cards_per_row', 1);
         $listStart = ['<div class="card-list-sections">', ''];
         $listEnd = ['</div>'];
         $rows = $perRow === 1 && !$parts['image'];
@@ -589,7 +603,9 @@ class DocsifyWriter
     // $foot: anything the converter adds after the page's text (such as its Side Box)
     private function writePage(string $path, Page $page, array $head, string $body, array $foot = []): void
     {
-        [$body, $foot] = $this->withGlossary($page, $body, $foot);
+        $withGlossary = $this->withGlossary($page, $body, $foot);
+        $body = $withGlossary[0];
+        $foot = $withGlossary[1];
         $lines = array_merge([Helpers::gravNote($page), ''], Helpers::generated($head), ['', trim($body)]);
         if (count($foot) > 0) {
             $lines[] = '';
@@ -604,16 +620,23 @@ class DocsifyWriter
     private function withGlossary(Page $page, string $body, array $foot): array
     {
         $entries = [];
-        foreach ((array)($page->meta['glossary'] ?? []) as $item) {
-            $term = trim((string)($item['term'] ?? ''));
+        foreach ((array)Helpers::valueOr($page->meta, 'glossary', []) as $item) {
+            $term = '';
+            if (isset($item['term'])) {
+                $term = trim((string)$item['term']);
+            }
             if ($term !== '') {
-                $entries[] = ['term' => $term, 'definition' => trim((string)($item['definition'] ?? ''))];
+                $definition = '';
+                if (isset($item['definition'])) {
+                    $definition = trim((string)$item['definition']);
+                }
+                $entries[] = ['term' => $term, 'definition' => $definition];
             }
         }
         if (count($entries) === 0) {
             return [$body, $foot];
         }
-        usort($entries, fn($a, $b) => strnatcasecmp($a['term'], $b['term']));
+        usort($entries, [$this, 'compareTerms']);
         // a long glossary gets an A–Z letter bar and a heading for each letter, as Grav shows it (HTML headings, so
         // each keeps the id its letter links to and stays out of the sidebar)
         $byLetter = count($entries) > 26;
@@ -752,7 +775,7 @@ class DocsifyWriter
             return; // with a site address they become full links to it
         }
         foreach (Links::markdownVersionLinks($markdown) as $link) {
-            if (!in_array($link, $this->keptLinks[$where] ?? [], true)) {
+            if (!in_array($link, Helpers::valueOr($this->keptLinks, $where, []), true)) {
                 $this->keptLinks[$where][] = $link;
             }
         }
@@ -777,7 +800,7 @@ class DocsifyWriter
         if (!is_array($note)) {
             return $text;
         }
-        $note['kept'] = $this->keptLinks[$path] ?? [];
+        $note['kept'] = Helpers::valueOr($this->keptLinks, $path, []);
         // as in Helpers::gravNote, --> is written as --\u003e so it can't end the comment
         $json = str_replace('-->', '--\\u003e', json_encode($note, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
         return $start . $json . substr($text, $lineEnd);

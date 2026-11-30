@@ -117,8 +117,8 @@ class Embeds
     // $title (a shortcode's title="…") falls back to a plain name, such as 'Slides'.
     private static function html(string $kind, array $attributes, string $address): string
     {
-        $title = $attributes['title'] ?? '';
-        $url = $attributes['url'] ?? '';
+        $title = Helpers::valueOr($attributes, 'title', '');
+        $url = Helpers::valueOr($attributes, 'url', '');
         switch ($kind) {
             case 'slides':
                 return self::iframe($address, self::titleOr($title, 'Slides'));
@@ -129,7 +129,8 @@ class Embeds
                 }
                 return self::iframe('https://www.youtube-nocookie.com/embed/' . $id, self::titleOr($title, 'Video'));
             case 'iframe':
-                $url = $attributes['url'] ?? $attributes['src'] ?? '';
+                // url="…", or else src="…"
+                $url = Helpers::valueOr($attributes, 'url', Helpers::valueOr($attributes, 'src', ''));
                 if ($url === '') {
                     return '';
                 }
@@ -158,7 +159,7 @@ class Embeds
                 if ($url === '') {
                     return '';
                 }
-                $label = $attributes['label'] ?? $url;
+                $label = Helpers::valueOr($attributes, 'label', $url);
                 return '[' . $label . '](' . $url . ' \':class=button\')';
         }
         return '';
@@ -269,6 +270,7 @@ class Embeds
             $markdown = Helpers::showCode($markdown, $codeParts);
             $markdown = str_replace('<!-- ' . self::NOTE . '-line-headings-up: ', '<!-- ' . self::NOTE . '-line: ', $markdown);
         }
+        // a hidden line back as it was: <!-- grav-embed-line: ## Intro --> → ## Intro
         $markdown = preg_replace_callback('/<!-- ' . self::NOTE . '-line: (.*?) -->/', function ($match) {
             return str_replace('--&gt;', '-->', $match[1]);
         }, $markdown);

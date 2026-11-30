@@ -10,10 +10,17 @@ class Glossary
     public static function entries(Page $page): array
     {
         $entries = [];
-        foreach ((array)($page->meta['glossary'] ?? []) as $item) {
-            $term = trim((string)($item['term'] ?? ''));
+        foreach ((array)Helpers::valueOr($page->meta, 'glossary', []) as $item) {
+            $term = '';
+            if (isset($item['term'])) {
+                $term = trim((string)$item['term']);
+            }
             if ($term !== '') {
-                $entries[mb_strtolower($term)] = trim((string)($item['definition'] ?? ''));
+                $definition = '';
+                if (isset($item['definition'])) {
+                    $definition = trim((string)$item['definition']);
+                }
+                $entries[mb_strtolower($term)] = $definition;
             }
         }
         return $entries;
@@ -23,6 +30,7 @@ class Glossary
     // becomes a link to the Glossary page; any other term stays as it is (plain text in Docsify).
     public static function termsToLinks(string $markdown, array $glossary, string $glossaryLink): string
     {
+        // <!-- grav: [term name="OER"] -->open resources<!-- grav: [/term] --> (name="…" is optional)
         $pattern = '/<!-- grav: \[term( name="([^"]*)")?\] -->(.*?)<!-- grav: \[\/term\] -->/s';
         return preg_replace_callback($pattern, function ($match) use ($glossary, $glossaryLink) {
             $nameAttribute = $match[1];
@@ -95,7 +103,14 @@ class Glossary
         $before = rtrim(implode("\n", array_slice($lines, 0, $first)));
         $after = implode("\n", array_slice($lines, $last + 1));
         // (a line break after [glossary] keeps the blank line before any text after the list)
-        $newBody = ($before !== '' ? $before . "\n\n" : '') . '[glossary]' . (trim($after) !== '' ? "\n" : '') . $after;
+        $newBody = '[glossary]';
+        if ($before !== '') {
+            $newBody = $before . "\n\n" . $newBody;
+        }
+        if (trim($after) !== '') {
+            $newBody .= "\n";
+        }
+        $newBody .= $after;
         return ['entries' => $entries, 'body' => rtrim($newBody)];
     }
 
@@ -104,7 +119,10 @@ class Glossary
     public static function anchor(string $term): string
     {
         $slug = trim(preg_replace('/[^a-z0-9]+/', '-', mb_strtolower($term)), '-');
-        return 'glossary-' . ($slug !== '' ? $slug : substr(md5($term), 0, 8));
+        if ($slug === '') {
+            $slug = substr(md5($term), 0, 8);
+        }
+        return 'glossary-' . $slug;
     }
 
     // Each definition as a link's title (as termsToLinks writes it) => its term, to find a term from its link

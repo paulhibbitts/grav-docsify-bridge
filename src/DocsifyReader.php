@@ -63,7 +63,10 @@ class DocsifyReader
             if (is_array($settings)) {
                 $page->meta = $settings;
             }
-            $keptLinks = $note['where']['kept'] ?? null;
+            $keptLinks = null;
+            if (isset($note['where']['kept'])) {
+                $keptLinks = $note['where']['kept'];
+            }
             $page->body = $this->authorText($page->kind, $note['rest'], $keptLinks);
             $this->updateVisibleSettings($page, $note['rest']);
 

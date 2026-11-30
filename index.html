@@ -16,6 +16,7 @@
 <!-- the Docsify and Grav Site Tools mark, the same on every tool (each page keeps its own icon by its title) -->
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><style>path{stroke:%232c2a27}@media (prefers-color-scheme:dark){path{stroke:%23e8e6e3}}</style><path d='M3 21h4l13 -13a1.5 1.5 0 0 0 -4 -4l-13 13v4'/><path d='M14.5 5.5l4 4'/><path d='M12 8l-5 -5l-4 4l5 5'/><path d='M7 8l-1.5 1.5'/><path d='M16 12l5 5l-4 4l-5 -5'/><path d='M16 17l-1.5 1.5'/></svg>">
 <link rel="stylesheet" href="assets/shared.css">
+<link rel="stylesheet" href="assets/tools.css">
 <!-- marked.js turns the preview's Markdown into HTML -->
 <script src="marked.min.js"></script>
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>   <!-- pinned to a version, so it can't change unannounced -->
@@ -113,40 +114,6 @@
   /* accent-color: checkboxes and radio buttons use this page's own muted blue (its sky-700), not the browser's bright blue */
   :root { accent-color: #3d6f9e; }
   @media (prefers-color-scheme: dark) { :root { accent-color: #7fabd6; } }
-  /* folded sections: a small chevron that turns down when open, instead of the browser's triangle */
-  summary { list-style: none; }
-  summary::-webkit-details-marker { display: none; }   /* Safari's own triangle */
-  summary::before { content: ""; display: inline-block; width: 0.42em; height: 0.42em; margin: 0 0.6em 0.12em 0.1em;
-    border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform 0.2s ease; }
-  details[open] > summary::before { transform: rotate(45deg); }
-  /* and they ease open and closed, in browsers that can */
-  @supports (interpolate-size: allow-keywords) {
-    :root { interpolate-size: allow-keywords; }
-    details::details-content { height: 0; overflow: clip; transition: height 0.25s ease, content-visibility 0.25s allow-discrete; }
-    details[open]::details-content { height: auto; }
-  }
-  @media (prefers-reduced-motion: reduce) { summary::before, details::details-content { transition: none; } }
-  /* links in the text: a light underline in the link's own colour, so the text breathes; full strength on hover */
-  a.underline { text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
-  a.underline:hover { text-decoration-color: currentColor; }
-  /* the download icon steps aside while the button's spinner shows */
-  button:has(.animate-spin:not(.hidden)) .download-icon { display: none; }
-  /* the family bar at the top of the header, the same on all the Docsify and Grav Site Tools */
-  .family-bar { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; flex-wrap: wrap; }
-  .family-link { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 700; color: #1d1e1c; text-decoration: none; }
-  .family-link svg { color: #5c5e5a; }
-  .family-link:hover, .family-link:focus-visible { color: #3d6f9e; }
-  .family-by { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: #73756f; text-decoration: none; }
-  .family-by img { height: 16px; width: auto; }
-  .family-by span { font-family: var(--font-mono); font-weight: 700; letter-spacing: 0.02em; }
-  .family-by:hover, .family-by:focus-visible { color: #3d6f9e; }
-  @media (prefers-color-scheme: dark) { .family-link { color: #eeefec; } .family-link svg { color: #b3b5b0; } .family-by { color: #a8a6a1; }
-    .family-link:hover, .family-link:focus-visible, .family-by:hover, .family-by:focus-visible { color: #7fabd6; } }
-  /* a light underline, as on the pages' other links, so both read as links on touch screens too */
-  .family-link span, .family-by span { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px;
-    text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
-  .family-link:hover span, .family-link:focus-visible span, .family-by:hover span, .family-by:focus-visible span { text-decoration-color: currentColor; }
-  @media (max-width: 640px) { .family-by { display: none; } }   /* on phones, the footer says who made it */
 </style>
 </head>
 <body class="font-sans bg-stone-100 dark:bg-stone-900 text-stone-900 dark:text-stone-200 min-h-screen flex flex-col items-center">

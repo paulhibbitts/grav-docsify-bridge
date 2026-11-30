@@ -160,7 +160,7 @@ convert('grav2docsify', "$samples/grav-extras", "$work/extras-clean", 'single cl
 convert('docsify2grav', "$work/extras-clean", "$work/extras-clean-back");
 $differences = [];
 $glossaryFiles = glob("$work/extras-clean-back/*/glossary/default.md");
-$glossaryPage = (string)file_get_contents($glossaryFiles[0] ?? '/dev/null');
+$glossaryPage = (string)file_get_contents(firstOr($glossaryFiles, '/dev/null'));
 if (!str_contains($glossaryPage, "glossary:\n") || !str_contains($glossaryPage, 'term: OER')) {
     $differences[] = 'the Glossary page has no glossary: settings';
 }
@@ -168,7 +168,7 @@ if (!str_contains($glossaryPage, "\n[glossary]")) {
     $differences[] = 'the Glossary page has no [glossary]';
 }
 $pageFiles = glob("$work/extras-clean-back/*/*links-and-images/section.md");
-$sectionPage = (string)file_get_contents($pageFiles[0] ?? '/dev/null');
+$sectionPage = (string)file_get_contents(firstOr($pageFiles, '/dev/null'));
 foreach (['[term]Markdown[/term]', '[term name="OER"]open resources[/term]'] as $term) {
     if (!str_contains($sectionPage, $term)) {
         $differences[] = $term . ' didn\'t come back';
@@ -229,18 +229,21 @@ $failed += report('Clean Docsify pages have no hidden notes', $leftNotes);
 convert('course2grav', "$work/course-clean", "$work/course-clean-back");
 $differences = [];
 $originalCourse = (string)file_get_contents("$samples/01.cpt363-basic/course.md");
-$backCourse = glob("$work/course-clean-back/*/course.md")[0] ?? '';
+$backCourse = firstOr(glob("$work/course-clean-back/*/course.md"), '');
 preg_match("/^title: (.*)$/m", $originalCourse, $originalTitle);
-if ($backCourse === '' || !str_contains((string)file_get_contents($backCourse), $originalTitle[1] ?? '-')) {
+$originalName = '-';
+if (isset($originalTitle[1])) {
+    $originalName = $originalTitle[1];
+}
+if ($backCourse === '' || !str_contains((string)file_get_contents($backCourse), $originalName)) {
     $differences[] = 'the course name didn\'t come back';
 }
-$countPages = fn(string $pattern) => count(glob($pattern));
 if ($backCourse !== '') {
     $backFolder = dirname($backCourse);
-    if ($countPages("$samples/01.cpt363-basic/02.modules/*/course-page.md") !== $countPages("$backFolder/02.modules/*/course-page.md")) {
+    if (countPages("$samples/01.cpt363-basic/02.modules/*/course-page.md") !== countPages("$backFolder/02.modules/*/course-page.md")) {
         $differences[] = 'not every module came back';
     }
-    if ($countPages("$samples/01.cpt363-basic/01.home/[0-9]*.[a-z]*/course-page.md") !== $countPages("$backFolder/01.home/[0-9]*.[a-z]*/course-page.md")) {
+    if (countPages("$samples/01.cpt363-basic/01.home/[0-9]*.[a-z]*/course-page.md") !== countPages("$backFolder/01.home/[0-9]*.[a-z]*/course-page.md")) {
         $differences[] = 'not every page of the home page came back';
     }
 }
@@ -402,6 +405,20 @@ function convert(string $direction, string $from, string $to, string $option = '
 }
 
 // Prints one check's result, with up to 10 differences; returns 1 if it failed
+// The first of a list (such as glob()'s files), or $default when it's empty or glob() failed
+function firstOr($list, string $default): string
+{
+    if (isset($list[0])) {
+        return $list[0];
+    }
+    return $default;
+}
+
+function countPages(string $pattern): int
+{
+    return count(glob($pattern));
+}
+
 function report(string $name, array $differences): int
 {
     if (count($differences) === 0) {

@@ -1214,7 +1214,7 @@ class DocsifyFirstReader
         if ($guidesPage === null) {
             return;
         }
-        $title = $guidesPage->meta['title'] ?? '';
+        $title = Helpers::valueOr($guidesPage->meta, 'title', '');
         if ($title !== '' && ($title === $this->siteName || $title === Helpers::kitSiteName($this->dir))) {
             $guidesPage->meta['title'] = 'Guides';
             $guidesPage->yaml = $this->yaml($guidesPage->meta);

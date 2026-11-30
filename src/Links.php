@@ -88,6 +88,7 @@ class Links
     // the same Grav address again (../modules/module-02 and /modules/module-02 are the same Docsify address)
     public static function mapToDocsify(string $markdown, array $map, string $pagePath, ?array &$originals = null): string
     {
+        // ](/modules/module-01) or ](../modules/module-02#heading "title")
         $pattern = '/\]\(((?:\/(?!\/)|\.\.?\/)[^)\s#?]*)(#[^)\s?]*)?( "[^"]*"| \'[^\']*\')?\)/';
         return preg_replace_callback($pattern, function ($match) use ($map, $pagePath, &$originals) {
             $url = $match[1];
@@ -104,13 +105,14 @@ class Links
                 $anchor = '?id=' . substr($match[2], 1);
             }
             // kept only when written differently from the usual address (e.g. ../modules/module-02)
-            $heading = $match[2] ?? '';
+            $heading = Helpers::valueOr($match, 2, '');
             $written = $match[1] . $heading;
             $usualAddress = array_search($map[$path], $map, true) . $heading;
             if ($originals !== null && $written !== $usualAddress) {
                 $originals[] = [$map[$path] . $anchor, $written];
             }
-            return '](' . $map[$path] . $anchor . ($match[3] ?? '') . ')';
+            $title = Helpers::valueOr($match, 3, '');
+            return '](' . $map[$path] . $anchor . $title . ')';
         }, $markdown);
     }
 
@@ -128,8 +130,8 @@ class Links
             if (!isset($addresses[$file])) {
                 return $match[0];
             }
-            $docsifyAddress = $file . ($match[3] ?? '');
-            $option = $match[4] ?? '';
+            $docsifyAddress = $file . Helpers::valueOr($match, 3, '');
+            $option = Helpers::valueOr($match, 4, '');
             foreach ($originals as $index => $original) {
                 if ($original[0] === $docsifyAddress) {
                     unset($originals[$index]);
@@ -155,7 +157,10 @@ class Links
             if (!isset($addresses[$file])) {
                 return $match[0];
             }
-            $anchor = ($match[4] ?? '') !== '' ? '#' . substr($match[4], strlen('?id=')) : '';
+            $anchor = '';
+            if (isset($match[4]) && $match[4] !== '') {
+                $anchor = '#' . substr($match[4], strlen('?id='));
+            }
             return $match[1] . $addresses[$file] . $anchor . $match[5];
         }, $markdown);
     }
