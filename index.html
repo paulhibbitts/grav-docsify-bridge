@@ -43,6 +43,8 @@
   @media (prefers-color-scheme: dark) { .drop-zone.dragover { border-color: #7fabd6; background: #1d2c3b; } }
   .chip-grav { background: var(--helios-soft); color: var(--helios); }
   .chip-docsify { background: var(--docsify-soft); color: var(--docsify); }
+  /* the chip's small text a shade darker in light mode, for WCAG AA contrast (4.5:1) on its soft green */
+  @media (prefers-color-scheme: light) { .chip-docsify { color: #2d7340; } }
   code { font-family: var(--font-mono); font-size: 0.88em; }
   /* ── Preview panel, as in the other converters ── */
   .pv-panel { display: none; border: 1px solid #d6d3d1; border-radius: 12px; overflow: hidden; background: #fff; }
@@ -129,7 +131,7 @@
       <div class="flex items-start gap-3.5">
         <div class="w-11 h-11 rounded-[10px] flex items-center justify-center shrink-0 bg-sky-100 dark:bg-sky-900 text-sky-700 dark:text-sky-400" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4L3 8l4 4"/><path d="M3 8h14"/><path d="M17 12l4 4-4 4"/><path d="M21 16H7"/></svg></div>
         <div>
-          <h1 class="text-2xl font-bold tracking-tight">Grav Docsify Bridge <span class="inline-block text-[11px] leading-[1.3] font-semibold px-[7px] py-[3px] rounded-full bg-sky-100 dark:bg-sky-900 text-sky-700 dark:text-sky-400 align-middle ml-1 tracking-[0.02em]">v0.9.0 Beta</span></h1>
+          <h1 class="text-2xl font-bold tracking-tight">Grav Docsify Bridge <span class="inline-block text-[11px] leading-[1.3] font-semibold px-[7px] py-[3px] rounded-full bg-sky-100 dark:bg-sky-900 text-sky-800 dark:text-sky-400 align-middle ml-1 tracking-[0.02em]">v0.9.0 Beta</span></h1>
           <div class="text-[16px] text-stone-500 dark:text-stone-400 mt-0.5">Move guides and courses between Docsify and the free Grav Open Publishing Space or Open Course Space, in either direction</div>
         </div>
       </div>
@@ -137,7 +139,7 @@
   </div>
 </header>
 
-<div class="w-full max-w-[896px] px-4 pt-6 pb-8">
+<main class="w-full max-w-[896px] px-4 pt-6 pb-8">
   <div class="max-w-[68ch] mx-auto mb-5">
 
   <p class="text-[16px] text-stone-500 dark:text-stone-400 mb-2 leading-relaxed"><strong>Guides and courses</strong> – their pages, images and settings move, with your Markdown kept intact. Blogs, single pages and topic sites stay where they are.</p>
@@ -311,7 +313,7 @@
     Works with <a href="https://github.com/hibbitts-design/grav-skeleton-open-publishing-space" class="underline underline-offset-2">Grav Open Publishing Space</a> and <a href="https://github.com/hibbitts-design/grav-skeleton-open-course-space" class="underline underline-offset-2">Open Course Space</a> (free) and <a href="https://docsify-this.net/" class="underline underline-offset-2">Docsify-This</a> or a <a href="https://github.com/hibbitts-design/docsify-open-publishing-starter-kit" class="underline underline-offset-2">Docsify Starter Kit</a> ·
     <a href="https://github.com/paulhibbitts/grav-docsify-bridge" class="underline underline-offset-2">Bridge on GitHub</a> – free and open source (MIT)
   </div>
-</div>
+</main>
 
 <script>
 var dropZone = document.getElementById('drop-zone');
