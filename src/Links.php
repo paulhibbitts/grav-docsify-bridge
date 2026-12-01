@@ -151,7 +151,7 @@ class Links
     // Example: [button label="View Week 1" url="module-01" /] → [button label="View Week 1" url="/my-course/modules/module-01" /]
     public static function buttonsToGrav(string $markdown, array $addresses): string
     {
-        $pattern = '/(\[button label="[^"]*" url=")((?:\.\/)?[A-Za-z0-9_\/-]+?)(\.md)?(\?id=[^"]*)?(" \/\])/';
+        $pattern = '/(\[button label="[^"]*"(?: classes="[^"]*")? url=")((?:\.\/)?[A-Za-z0-9_\/-]+?)(\.md)?(\?id=[^"]*)?(" \/\])/';
         return preg_replace_callback($pattern, function ($match) use ($addresses) {
             $file = ltrim(preg_replace('/^\.\//', '', $match[2]), '/') . '.md';
             if (!isset($addresses[$file])) {

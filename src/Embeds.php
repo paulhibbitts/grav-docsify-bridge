@@ -160,7 +160,12 @@ class Embeds
                     return '';
                 }
                 $label = Helpers::valueOr($attributes, 'label', $url);
-                return '[' . $label . '](' . $url . ' \':class=button\')';
+                // a rounded button (classes="button-rounded", from the Starter Kits) stays rounded
+                $class = 'button';
+                if (str_contains(Helpers::valueOr($attributes, 'classes', ''), 'button-rounded')) {
+                    $class = 'button-rounded';
+                }
+                return '[' . $label . '](' . $url . ' \':class=' . $class . '\')';
         }
         return '';
     }
@@ -281,9 +286,14 @@ class Embeds
         $markdown = preg_replace("/<span class='badge' data-grav='label'>(.*?)<\/span>/", '[badge label="$1"][/badge]', $markdown);
         $markdown = preg_replace('/<span class=([\'"])badge\1>\s*(.*?)\s*<\/span>/', '[badge]$2[/badge]', $markdown);
         // a link button made in Docsify: [Quiz due Jun 4th](https://example.org/quiz ':class=button')
-        // → [button label="Quiz due Jun 4th" url="https://example.org/quiz" /] ((?<!!): a link, not an image)
-        $markdown = preg_replace_callback('/(?<!!)\[([^\]]+)\]\(([^)\s]+) [\'"]:class=button[\'"]\)/', function ($match) {
-            return '[button label="' . str_replace('"', '&quot;', $match[1]) . '" url="' . $match[2] . '" /]';
+        // → [button label="Quiz due Jun 4th" url="https://example.org/quiz" /] ((?<!!): a link, not an image).
+        // A rounded one (':class=button-rounded') keeps classes="button-rounded", so the way back gives it again
+        $markdown = preg_replace_callback('/(?<!!)\[([^\]]+)\]\(([^)\s]+) [\'"]:class=(button|button-rounded)[\'"]\)/', function ($match) {
+            $classes = '';
+            if ($match[3] === 'button-rounded') {
+                $classes = ' classes="button-rounded"';
+            }
+            return '[button label="' . str_replace('"', '&quot;', $match[1]) . '"' . $classes . ' url="' . $match[2] . '" /]';
         }, $markdown);
         return $markdown;
     }

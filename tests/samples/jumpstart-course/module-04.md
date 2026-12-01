@@ -1,4 +1,4 @@
-![Image Description](images/pencils-banner.jpg ':class=banner-image')
+![Image Description](images/module-04.jpg ':class=banner-image')
 
 # Week 4 (Jan 25 – 31)
 

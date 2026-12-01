@@ -1,4 +1,4 @@
-![Image Description](images/pencils-banner.jpg ':class=banner-image')
+![Image Description](images/module-01.jpg ':class=banner-image')
 
 # Week 1 (Jan 4 – 10)
 

@@ -739,7 +739,8 @@ class CourseDocsifyReader
         }
         $number = 0;
         // <blockquote class="announcement">…</blockquote> → an announcement part, shown with [plugin:page-inject]
-        $text = preg_replace_callback('/<blockquote class="announcement">\s*\n(.*?)\n\s*<\/blockquote>/s', function ($match) use ($home, &$number) {
+        // (also with more classes after it, such as the Starter Kits' class="announcement announcement-card")
+        $text = preg_replace_callback('/<blockquote class="announcement(?: [^"]*)?">\s*\n(.*?)\n\s*<\/blockquote>/s', function ($match) use ($home, &$number) {
             $slug = '_announcement' . ($number === 0 ? '' : '-' . ($number + 1));
             $part = $this->newPage('home-part', '01.home/' . sprintf('%02d', $number) . '.' . $slug, 'alert.md', [
                 'title' => 'Announcement', 'alert_style' => 'alert-secondary', 'published' => true, 'visible' => false,

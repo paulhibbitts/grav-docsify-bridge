@@ -329,8 +329,9 @@ if (!str_contains($firstPage, '[open educational resource](/glossary.md?id=gloss
 $failed += report('A Jumpstart guide\'s Glossary and callouts move to Grav, and its term still links to the Glossary', $differences);
 
 // 10b. A course from Jumpstart keeps its name in Grav: from its README.md (Docsify-This), or from a Starter Kit's
-//      index.html (name: '…'), with its folder named after it; its due-date badges, button to the first week and schedule
-//      icons become Open Course Space shortcodes, its weeks get descriptions, and its first week's banner becomes its card photo
+//      index.html (name: '…'), with its folder named after it; its due-date badges (on the home page and in the schedule)
+//      and button to the first week become Open Course Space shortcodes, its weeks get descriptions, and the banner of its
+//      first page (the Course Welcome) becomes its card photo
 convert('course2grav', "$samples/jumpstart-course", "$work/jumpstart-course-grav");
 copyFolder("$samples/jumpstart-course", "$work/jumpstart-kit-course");
 unlink("$work/jumpstart-kit-course/README.md");
@@ -349,28 +350,37 @@ if (!str_contains($announcement, '[badge]Due Fri Jan 8[/badge]')) {
     $differences[] = 'the home page\'s due-date badge didn\'t become a Grav shortcode';
 }
 // its button to the first week goes to that week's Grav address
-if (!str_contains($announcement, '[button label="View Week 1 »" url="/my-open-course/modules/module-01" /]')) {
+if (!str_contains($announcement, '[button label="View Week 1 »" classes="button-rounded" url="/my-open-course/modules/module-01" /]')) {
     $differences[] = 'the home page\'s View Week 1 button doesn\'t go to the week\'s Grav address';
 }
 $schedule = (string)@file_get_contents("$courseFolder/03.schedule/course-page.md");
-if (!str_contains($schedule, '[fa="keyboard"][/fa] An assignment [badge]Due Fri Jan 8[/badge]')) {
-    $differences[] = 'the schedule\'s items didn\'t become Grav icons and badges';
+if (!str_contains($schedule, "| Add what's due [badge]Fri Jan 8[/badge] |")) {
+    $differences[] = 'the schedule\'s due-date badges didn\'t become Grav shortcodes';
 }
 // its weeks' cards on the Modules page show their first paragraph, not their headings run together
 $week = (string)@file_get_contents("$courseFolder/02.modules/02.module-01/course-page.md");
 if (!str_contains($week, "description: 'Introduce this week – what it covers and what to do first.'")) {
     $differences[] = 'the first week has no description from its first paragraph';
 }
-// with its banner photo there, the course's card on the Courses page gets it (from the first week, as the home page
-// has none)
+// with its banner photo there, the course's card on the Courses page gets it (from its first page, the Course Welcome,
+// as the home page has none)
 copyFolder("$samples/jumpstart-course", "$work/jumpstart-photo-course");
 mkdir("$work/jumpstart-photo-course/images");
-copy("$samples/docsify-guide/viktor-forgacs-click-LNwIJHUtED4-unsplash.jpg", "$work/jumpstart-photo-course/images/pencils-banner.jpg");
+copy("$samples/docsify-guide/viktor-forgacs-click-LNwIJHUtED4-unsplash.jpg", "$work/jumpstart-photo-course/images/course-welcome.jpg");
 convert('course2grav', "$work/jumpstart-photo-course", "$work/jumpstart-photo-course-grav");
-if (!is_file("$work/jumpstart-photo-course-grav/01.my-open-course/headerimage/pencils-banner.jpg")) {
-    $differences[] = 'the course didn\'t get its first week\'s banner as its header image';
+if (!is_file("$work/jumpstart-photo-course-grav/01.my-open-course/headerimage/course-welcome.jpg")) {
+    $differences[] = 'the course didn\'t get its first page\'s banner as its header image';
 }
-$failed += report('A Jumpstart course keeps its name and folder in Grav, with its badges, button, schedule items, week descriptions and card photo', $differences);
+// and back in Docsify, its This Week box is the Starter Kits' card again, with its rounded button
+convert('course2docsify', $courseFolder, "$work/jumpstart-course-back", 'clean');
+$homeBack = (string)@file_get_contents("$work/jumpstart-course-back/home.md");
+if (!str_contains($homeBack, '<blockquote class="announcement announcement-card">')) {
+    $differences[] = 'the This Week box didn\'t come back to Docsify in the card style';
+}
+if (!str_contains($homeBack, ':class=button-rounded')) {
+    $differences[] = 'the View Week 1 button didn\'t come back to Docsify rounded';
+}
+$failed += report('A Jumpstart course keeps its name and folder in Grav, with its badges, button, schedule items, week descriptions and card photo, and comes back with its card box', $differences);
 
 removeFolder($work);
 if ($failed === 0) {

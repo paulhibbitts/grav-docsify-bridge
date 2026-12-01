@@ -1,25 +1,22 @@
 # Schedule
 
-## :fas fa-calendar fa-pull-left: [Week 1 (Jan 4 – 10)](module-01)
-:fas fa-desktop fa-fw: This week's slides  
-:fas fa-keyboard fa-fw: An assignment <span class='badge'>Due Fri Jan 8</span>
+> [!NOTE]
+> This schedule may change as the term goes on – check back regularly, and see the Changelog for anything that moved.
 
-## :fas fa-calendar fa-pull-left: [Week 2 (Jan 11 – 17)](module-02)
-:fas fa-desktop fa-fw: This week's slides  
-:fas fa-keyboard fa-fw: An assignment <span class='badge'>Due Fri Jan 15</span>
+<details>
+<summary>Changelog</summary>
 
-## :fas fa-calendar fa-pull-left: [Week 3 (Jan 18 – 24)](module-03)
-:fas fa-desktop fa-fw: This week's slides  
-:fas fa-keyboard fa-fw: An assignment <span class='badge'>Due Fri Jan 22</span>
+| Date | What changed |
+| :--- | :--- |
+| Add the date | Add what moved – newest first |
 
-## :fas fa-calendar fa-pull-left: [Week 4 (Jan 25 – 31)](module-04)
-:fas fa-desktop fa-fw: This week's slides  
-:fas fa-keyboard fa-fw: An assignment <span class='badge'>Due Fri Jan 29</span>
+</details>
 
-## :fas fa-calendar fa-pull-left: [Week 5 (Feb 1 – 7)](module-05)
-:fas fa-desktop fa-fw: This week's slides  
-:fas fa-keyboard fa-fw: An assignment <span class='badge'>Due Fri Feb 5</span>
-
-## :fas fa-calendar fa-pull-left: [Week 6 (Feb 8 – 14)](module-06)
-:fas fa-desktop fa-fw: This week's slides  
-:fas fa-keyboard fa-fw: An assignment <span class='badge'>Due Fri Feb 12</span>
+| Week | Topic | Dates | Due |
+| :--- | :--- | :--- | :--- |
+| [Week 1](module-01) | Add a topic | Jan 4 – 10 | Add what's due <span class='badge'>Fri Jan 8</span> |
+| [Week 2](module-02) | Add a topic | Jan 11 – 17 | Add what's due <span class='badge'>Fri Jan 15</span> |
+| [Week 3](module-03) | Add a topic | Jan 18 – 24 | Add what's due <span class='badge'>Fri Jan 22</span> |
+| [Week 4](module-04) | Add a topic | Jan 25 – 31 | Add what's due <span class='badge'>Fri Jan 29</span> |
+| [Week 5](module-05) | Add a topic | Feb 1 – 7 | Add what's due <span class='badge'>Fri Feb 5</span> |
+| [Week 6](module-06) | Add a topic | Feb 8 – 14 | Add what's due <span class='badge'>Fri Feb 12</span> |

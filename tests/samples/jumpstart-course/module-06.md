@@ -1,4 +1,4 @@
-![Image Description](images/pencils-banner.jpg ':class=banner-image')
+![Image Description](images/module-06.jpg ':class=banner-image')
 
 # Week 6 (Feb 8 – 14)
 

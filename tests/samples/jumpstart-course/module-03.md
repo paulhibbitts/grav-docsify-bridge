@@ -1,4 +1,4 @@
-![Image Description](images/pencils-banner.jpg ':class=banner-image')
+![Image Description](images/module-03.jpg ':class=banner-image')
 
 # Week 3 (Jan 18 – 24)
 

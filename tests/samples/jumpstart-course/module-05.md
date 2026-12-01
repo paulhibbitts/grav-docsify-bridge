@@ -1,4 +1,4 @@
-![Image Description](images/pencils-banner.jpg ':class=banner-image')
+![Image Description](images/module-05.jpg ':class=banner-image')
 
 # Week 5 (Feb 1 – 7)
 

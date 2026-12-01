@@ -521,9 +521,9 @@ class CourseDocsifyWriter
         $body = trim($this->convert($this->withImagesFolder($part), $this->course . '/home', 'home.md'));
         $lines = ['', $this->note($part), Embeds::hiddenLine($injectLine), ''];
         if ($part->file === 'alert.md') {
-            // an alert box in Grav: the Starter Kits' announcement box (blank lines around the text, so Docsify
-            // reads the Markdown inside it)
-            $lines = array_merge($lines, Helpers::generated(['<blockquote class="announcement">', '']), ['', $body, ''], Helpers::generated(['', '</blockquote>']));
+            // an alert box in Grav: the Starter Kits' announcement box, in their card style (blank lines around the
+            // text, so Docsify reads the Markdown inside it)
+            $lines = array_merge($lines, Helpers::generated(['<blockquote class="announcement announcement-card">', '']), ['', $body, ''], Helpers::generated(['', '</blockquote>']));
         } else {
             $lines = array_merge($lines, [$body]);
         }
