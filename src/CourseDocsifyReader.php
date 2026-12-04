@@ -702,7 +702,7 @@ class CourseDocsifyReader
         return $site;
     }
 
-    // A course with no banner on its home page (such as one from Docsify Site Creator, whose banners are
+    // A course with no banner on its home page (such as one from Docsify Site Starter, whose banners are
     // on its week pages) gets its first module's banner as its header image: its card on the Courses page and the
     // banner on its home page in Grav
     private function headerImageFromModules(Site $site, array $moduleFiles): void

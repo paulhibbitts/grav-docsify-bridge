@@ -13,7 +13,7 @@
 //   docsify-courses-site – the Docsify-This Courses Site Template: a Courses page and three course folders
 //   pressbooks-book – Working Group Guide (excerpt) as the Grav Pressbooks Converter makes it, on a Books page
 //   common-cartridge-course – Digital Animation as the Grav Common Cartridge Converter makes it for Open Course Space
-//   jumpstart-guide, jumpstart-course – a guide and a course as Docsify Site Creator makes them (its
+//   jumpstart-guide, jumpstart-course – a guide and a course as Docsify Site Starter makes them (its
 //   example pages, for Docsify-This; images left out)
 //   (both copied from the converters' tests/expected output, with the address name put back for BOOK-SLUG or
 //   COURSE-SLUG; copy them again when the converters' output changes on purpose)
@@ -301,7 +301,7 @@ convert('course2docsify', "$samples/common-cartridge-course/digital-animation", 
 convert('course2grav', "$work/cc-docsify", "$work/cc-back");
 $failed += report('A converted Common Cartridge course comes back identical', sameFiles("$samples/common-cartridge-course/digital-animation", "$work/cc-back/digital-animation"));
 
-// 10. A guide from Docsify Site Creator → Grav: its Glossary (last in the sidebar) becomes the guide's
+// 10. A guide from Docsify Site Starter → Grav: its Glossary (last in the sidebar) becomes the guide's
 //     Glossary page with its terms in its settings, its Exercise and Key Takeaways become Grav callouts, and the
 //     term on its first page links to the Glossary again in Docsify
 convert('docsify2grav', "$samples/jumpstart-guide", "$work/jumpstart-guide-grav");
