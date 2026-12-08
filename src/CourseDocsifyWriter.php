@@ -751,6 +751,8 @@ class CourseDocsifyWriter
             $address = $this->copyImage($page, $image);
             // ![alt](image.jpg …) and image.jpg?options – only links to the file itself, not to other folders
             $body = preg_replace('/(!\[[^\]]*\]\()' . preg_quote($image, '/') . '(?=[)?\s])/', '$1' . $address, $body);
+            // and an HTML image: <img src="image.jpg" width="28">
+            $body = preg_replace('/(<img\b[^>]*?\ssrc=["\'])' . preg_quote($image, '/') . '(?=["\'?])/i', '$1' . $address, $body);
         }
         return $body;
     }

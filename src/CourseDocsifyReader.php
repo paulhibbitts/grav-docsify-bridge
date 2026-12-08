@@ -450,7 +450,7 @@ class CourseDocsifyReader
             $candidates = ['images/' . $page->slug() . '-' . $image, 'images/' . $image];
             $chosen = '';
             foreach ($candidates as $candidate) {
-                if (str_contains($page->body, '](' . $candidate)) {
+                if (str_contains($page->body, '](' . $candidate) || preg_match('/<img\b[^>]*?\ssrc=["\']' . preg_quote($candidate, '/') . '["\'?]/i', $page->body)) {
                     $chosen = $candidate;
                     break;
                 }
@@ -474,6 +474,8 @@ class CourseDocsifyReader
             $page->images[] = $image;
             $page->imageSources[$image] = $source;
             $page->body = str_replace('](' . $chosen, '](' . $image, $page->body);
+            // and an HTML image: <img src="images/image.jpg"> back to <img src="image.jpg">
+            $page->body = preg_replace('/(<img\b[^>]*?\ssrc=["\'])' . preg_quote($chosen, '/') . '(?=["\'?])/i', '$1' . $image, $page->body);
         }
     }
 
