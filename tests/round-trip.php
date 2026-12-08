@@ -301,6 +301,24 @@ convert('course2docsify', "$samples/common-cartridge-course/digital-animation", 
 convert('course2grav', "$work/cc-docsify", "$work/cc-back");
 $failed += report('A converted Common Cartridge course comes back identical', sameFiles("$samples/common-cartridge-course/digital-animation", "$work/cc-back/digital-animation"));
 
+// 9b. The same course with an HTML image (<img src="…" width="28">, as course exports use for icons): in Docsify it
+//     points to the images folder, and the course comes back to Grav file for file
+copyFolder("$samples/common-cartridge-course/digital-animation", "$work/cc-html/digital-animation");
+$htmlImagePage = "$work/cc-html/digital-animation/30.modules/02.module-2-beyond-basic-2d-animation/01.a4-sound-bite/course-page.md";
+file_put_contents($htmlImagePage, str_replace('![megaphone.jpg](megaphone.jpg)', '<img src="megaphone.jpg" alt="Megaphone" width="28">', file_get_contents($htmlImagePage)));
+convert('course2docsify', "$work/cc-html/digital-animation", "$work/cc-html-docsify");
+$htmlImageProblems = [];
+$docsifyPage = firstOr(glob("$work/cc-html-docsify/*/*sound-bite*.md") ?: glob("$work/cc-html-docsify/*sound-bite*.md"), '');
+if (!str_contains((string) @file_get_contents($docsifyPage), '<img src="images/')) {
+    $htmlImageProblems[] = "the Docsify page doesn't point the HTML image to the images folder ($docsifyPage)";
+}
+if (!glob("$work/cc-html-docsify/images/*megaphone.jpg")) {
+    $htmlImageProblems[] = 'megaphone.jpg isn\'t in the Docsify images folder';
+}
+convert('course2grav', "$work/cc-html-docsify", "$work/cc-html-back");
+$htmlImageProblems = array_merge($htmlImageProblems, sameFiles("$work/cc-html/digital-animation", "$work/cc-html-back/digital-animation"));
+$failed += report('An HTML image in a course moves to images/ in Docsify and comes back', $htmlImageProblems);
+
 // 10. A guide from Docsify Site Starter → Grav: its Glossary (last in the sidebar) becomes the guide's
 //     Glossary page with its terms in its settings, its Exercise and Key Takeaways become Grav callouts, and the
 //     term on its first page links to the Glossary again in Docsify
