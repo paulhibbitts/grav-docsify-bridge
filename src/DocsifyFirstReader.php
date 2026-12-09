@@ -374,7 +374,21 @@ class DocsifyFirstReader
         $settings['section_label'] = $label;
         $settings['show_reading_progress'] = true;
         $settings['prev_next_position'] = 'both';
+        // Cards Per Row and Description Line Limit, from the section cards' list as Docsify-This shows it: one per row
+        // (card-list-rows, also with card-images-side for images beside the text, as Grav shows them), two (card-list)
+        // or three (card-list-sections, and any other list); card-lines-2 or card-lines-3 cut the descriptions
+        $classes = preg_split('/\s+/', $home['cards_class']);
         $settings['cards_per_row'] = '3';
+        if (in_array('card-list-rows', $classes, true)) {
+            $settings['cards_per_row'] = '1';
+        } elseif (in_array('card-list', $classes, true) && !in_array('card-list-sections', $classes, true)) {
+            $settings['cards_per_row'] = '2';
+        }
+        foreach ([2, 3] as $lineLimit) {
+            if (in_array('card-lines-' . $lineLimit, $classes, true)) {
+                $settings['card_description_lines'] = $lineLimit;
+            }
+        }
         $license = $this->licenseIn($home['attribution_text']);
         if ($license === null) {
             // the licence pill in a small cover
@@ -638,7 +652,7 @@ class DocsifyFirstReader
     {
         $lines = explode("\n", $this->withoutHideSidebar($text));
         $home = ['title' => '', 'subtitle' => '', 'authors' => '', 'edition' => '', 'last_updated' => '',
-            'attribution_text' => '', 'side_box' => '', 'cards' => [], 'text' => '', 'cover' => [], 'license' => null];
+            'attribution_text' => '', 'side_box' => '', 'cards' => [], 'cards_class' => '', 'text' => '', 'cover' => [], 'license' => null];
 
         $i = $this->skipBlankLines($lines, 0);
         // (a portrait cover, such as a book's, adds guide-cover-portrait, which the bridge works out again from the image)
@@ -667,6 +681,10 @@ class DocsifyFirstReader
             $cardsEnd = $this->closingDiv($lines, $cardsStart);
             $cardLines = array_slice($lines, $cardsStart + 1, $cardsEnd - $cardsStart - 1);
             $home['cards'] = $this->parseSectionCards($cardLines);
+            // the card list's classes, such as "card-list-rows card-lines-2", for the guide's Cards Per Row
+            if (preg_match('/class="([^"]*)"/', $lines[$cardsStart], $found) === 1) {
+                $home['cards_class'] = $found[1];
+            }
             $after = array_slice($lines, $cardsEnd + 1);
             // Start Reading again after the cards isn't part of the author's text: Grav adds its own
             foreach ($after as $n => $line) {
