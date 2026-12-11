@@ -431,6 +431,18 @@ if (count($courseFiles) > 0) {
 if (!str_contains($courseSettings, "navbar_bg_color: '#0f766e'")) {
     $differences[] = 'the course\'s Course Color isn\'t #0f766e';
 }
+// (also when theme-color is the link's first parameter)
+copyFolder("$samples/jumpstart-course", "$work/colour-course-first");
+file_put_contents("$work/colour-course-first/README.md", "\nhttps://docsify-this.net/?theme-color=0f766e&basePath=https://example.org/repo\n", FILE_APPEND);
+convert('course2grav', "$work/colour-course-first", "$work/colour-course-first-grav");
+$courseFiles = glob("$work/colour-course-first-grav/*/course.md");
+$courseSettings = '';
+if (count($courseFiles) > 0) {
+    $courseSettings = (string)file_get_contents($courseFiles[0]);
+}
+if (!str_contains($courseSettings, "navbar_bg_color: '#0f766e'")) {
+    $differences[] = 'with theme-color first in the link, the course\'s Course Color isn\'t #0f766e';
+}
 $failed += report('The site\'s colour becomes the Guide Color or Course Color in Grav', $differences);
 
 // 10b. A course from Jumpstart keeps its name in Grav: from its README.md (Docsify-This), or from a Starter Kit's

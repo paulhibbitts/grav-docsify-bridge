@@ -428,7 +428,7 @@ class Helpers
             }
         }
         $readme = rtrim($dir, '/') . '/README.md';
-        if (is_file($readme) && preg_match('/docsify-this\.net\/\?[^\s)"]*[?&]theme-color=([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b/', (string)file_get_contents($readme), $found) === 1) {
+        if (is_file($readme) && preg_match('/docsify-this\.net\/\?(?:[^\s)"]*&)?theme-color=([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b/', (string)file_get_contents($readme), $found) === 1) {
             return '#' . $found[1];
         }
         return '';
