@@ -423,6 +423,11 @@ class DocsifyFirstReader
             $settings['side_box'] = $home['side_box'] . "\n";
         }
         $settings['hide_next_prev_page_buttons'] = false;
+        // the site's colour (from Docsify Site Starter) tints the guide's header, as its Guide Color
+        $color = Helpers::siteThemeColor($this->dir);
+        if ($color !== '') {
+            $settings['navbar_bg_color'] = $color;
+        }
         return $settings;
     }
 

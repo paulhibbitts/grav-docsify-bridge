@@ -414,6 +414,26 @@ class Helpers
         return str_starts_with(ltrim($line, '> '), '<!-- grav-embed:');
     }
 
+    // The site's colour, as '#8b1e5c', for Grav's Guide Color or Course Color; '' if none. A Starter Kit keeps it
+    // in assets/css/custom.css (--theme-color: #8b1e5c, outside the file's commented-out examples), and a
+    // Docsify-This repo in its README.md's Docsify-This link (theme-color=8b1e5c)
+    public static function siteThemeColor(string $dir): string
+    {
+        $cssFile = rtrim($dir, '/') . '/assets/css/custom.css';
+        if (is_file($cssFile)) {
+            $css = preg_replace('/\/\*.*?\*\//s', '', (string)file_get_contents($cssFile));
+            if (preg_match_all('/--theme-color:\s*(#[0-9a-fA-F]{6}|#[0-9a-fA-F]{3})\s*;/', $css, $found) > 0) {
+                // the last one, as in CSS
+                return end($found[1]);
+            }
+        }
+        $readme = rtrim($dir, '/') . '/README.md';
+        if (is_file($readme) && preg_match('/docsify-this\.net\/\?[^\s)"]*[?&]theme-color=([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b/', (string)file_get_contents($readme), $found) === 1) {
+            return '#' . $found[1];
+        }
+        return '';
+    }
+
     // A Starter Kit's site name (name: '…' in the index.html in $dir); '' if none
     public static function kitSiteName(string $dir): string
     {

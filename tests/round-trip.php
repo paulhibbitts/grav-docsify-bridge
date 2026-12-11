@@ -408,6 +408,31 @@ if (!preg_match('/<div class="card">\s*(?:!\[[^\n]*\n\s*)?## \[Preface\]/', $hom
 }
 $failed += report('A Preface becomes an unnumbered section in Grav, and comes back without a number', $differences);
 
+// 10a4. The site's colour from Docsify Site Starter becomes Grav's Guide Color or Course Color: a Starter Kit's in
+//       assets/css/custom.css (not its commented-out examples), a Docsify-This repo's in its README's link
+copyFolder("$samples/jumpstart-guide", "$work/colour-guide");
+mkdir("$work/colour-guide/assets/css", 0777, true);
+file_put_contents("$work/colour-guide/assets/css/custom.css", "/*\n:root {\n    --theme-color: #0B1660;\n}\n*/\n\n" .
+    "/* Added by Docsify Site Starter */\n:root {\n  --link-color: #8b1e5c;\n  --theme-color: #8b1e5c;\n}\n");
+convert('docsify2grav', "$work/colour-guide", "$work/colour-guide-grav");
+copyFolder("$samples/jumpstart-course", "$work/colour-course");
+file_put_contents("$work/colour-course/README.md", "\nhttps://docsify-this.net/?basePath=https://example.org/repo&homepage=home.md&link-color=0f766e&theme-color=0f766e\n", FILE_APPEND);
+convert('course2grav', "$work/colour-course", "$work/colour-course-grav");
+$differences = [];
+$guideSettings = (string)@file_get_contents("$work/colour-guide-grav/01.my-open-guide/section-list.md");
+if (!str_contains($guideSettings, "navbar_bg_color: '#8b1e5c'")) {
+    $differences[] = 'the guide\'s Guide Color isn\'t #8b1e5c';
+}
+$courseFiles = glob("$work/colour-course-grav/*/course.md");
+$courseSettings = '';
+if (count($courseFiles) > 0) {
+    $courseSettings = (string)file_get_contents($courseFiles[0]);
+}
+if (!str_contains($courseSettings, "navbar_bg_color: '#0f766e'")) {
+    $differences[] = 'the course\'s Course Color isn\'t #0f766e';
+}
+$failed += report('The site\'s colour becomes the Guide Color or Course Color in Grav', $differences);
+
 // 10b. A course from Jumpstart keeps its name in Grav: from its README.md (Docsify-This), or from a Starter Kit's
 //      index.html (name: '…'), with its folder named after it; its due-date badges (on the home page and in the schedule)
 //      and button to the first week become Open Course Space shortcodes, its weeks get descriptions, and the banner of its

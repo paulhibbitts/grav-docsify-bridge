@@ -320,6 +320,11 @@ class CourseDocsifyReader
         if ($this->courseDescription !== '') {
             $settings['description'] = $this->courseDescription;
         }
+        // the site's colour (from Docsify Site Starter) tints the course navbar, as its Course Color
+        $color = Helpers::siteThemeColor($this->dir);
+        if ($color !== '') {
+            $settings['navbar_bg_color'] = $color;
+        }
         $settings['course_home'] = 'home';
         $settings['page-inject'] = ['processed_content' => true];
         $site->coursePage = $this->newPage('course', '', 'course.md', $settings);
