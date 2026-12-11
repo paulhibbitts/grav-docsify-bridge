@@ -330,6 +330,34 @@ class CourseDocsifyReader
         $site->coursePage = $this->newPage('course', '', 'course.md', $settings);
     }
 
+    // The name of the page listing the modules, in the course menu: from the sidebar's module links when they all
+    // start with the same word and a number, as Docsify Site Starter writes them ("Week 1 (Jan 4 – 10)" → Weeks,
+    // "Unit 1" → Units); else Modules. Only the numbered pages count (module-01.md, week-1.md), not a Course Welcome.
+    private function modulesTitle(): string
+    {
+        $word = '';
+        foreach ($this->sidebar['modules'] as $file => $label) {
+            if (preg_match('/^(module|week)-?[0-9]+\.md$/i', $file) !== 1) {
+                continue;
+            }
+            if (preg_match('/^([A-Za-z]+) [0-9]+\b/', $label, $found) !== 1) {
+                return 'Modules';
+            }
+            if ($word !== '' && $found[1] !== $word) {
+                return 'Modules';
+            }
+            $word = $found[1];
+        }
+        if ($word === '') {
+            return 'Modules';
+        }
+        // Class → Classes, Week → Weeks
+        if (preg_match('/(s|x|ch|sh)$/i', $word) === 1) {
+            return ucfirst($word) . 'es';
+        }
+        return ucfirst($word) . 's';
+    }
+
     // A module: its settings, with the title from the sidebar and the description from the page's heading (both may
     // have been edited in Docsify), and its text
     private function readNotedModule(string $file, array $note): Page
@@ -669,7 +697,7 @@ class CourseDocsifyReader
                 'hide_post_summary' => true, 'hide_post_date' => true, 'hide_post_taxonomy' => true, 'child_type' => 'item',
             ]);
         } else {
-            $site->modulesPage = $this->newPage('modules', '02.modules', 'module.md', ['title' => 'Modules', 'published' => true]);
+            $site->modulesPage = $this->newPage('modules', '02.modules', 'module.md', ['title' => $this->modulesTitle(), 'published' => true]);
         }
         foreach ($moduleFiles as $index => $file) {
             $isListed = isset($this->sidebar['modules'][$file]);

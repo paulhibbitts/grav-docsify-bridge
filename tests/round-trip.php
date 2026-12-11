@@ -470,6 +470,30 @@ foreach ($keepPlaceCases as $name => $case) {
 }
 $failed += report('Continue reading carries across from a Starter Kit or a Docsify-This link', $differences);
 
+// 10a6. The course menu's page of modules is named with the course's own word, from the sidebar's module links
+//       ("Week 1 (Jan 4 – 10)" → Weeks, "Unit 1" → Units), and Modules when the links don't share one
+$sidebarText = (string)file_get_contents("$samples/jumpstart-course/_sidebar.md");
+$menuCases = [
+    'weeks' => [$sidebarText, 'Weeks'],
+    'units' => [str_replace('[Week ', '[Unit ', $sidebarText), 'Units'],
+    'mixed' => [str_replace('[Week 2 ', '[Unit 2 ', $sidebarText), 'Modules'],
+];
+$differences = [];
+foreach ($menuCases as $name => $case) {
+    copyFolder("$samples/jumpstart-course", "$work/menu-$name");
+    file_put_contents("$work/menu-$name/_sidebar.md", $case[0]);
+    convert('course2grav', "$work/menu-$name", "$work/menu-$name-grav");
+    $modulesFiles = glob("$work/menu-$name-grav/*/02.modules/module.md");
+    $modulesText = '';
+    if (count($modulesFiles) > 0) {
+        $modulesText = (string)file_get_contents($modulesFiles[0]);
+    }
+    if (!str_contains($modulesText, 'title: ' . $case[1])) {
+        $differences[] = "$name: the course menu's page isn't called " . $case[1];
+    }
+}
+$failed += report('The course menu names the modules with the course\'s own word', $differences);
+
 // 10b. A course from Jumpstart keeps its name in Grav: from its README.md (Docsify-This), or from a Starter Kit's
 //      index.html (name: '…'), with its folder named after it; its due-date badges (on the home page and in the schedule)
 //      and button to the first week become Open Course Space shortcodes, its weeks get descriptions, and the banner of its
