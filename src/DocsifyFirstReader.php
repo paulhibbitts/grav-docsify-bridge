@@ -236,6 +236,14 @@ class DocsifyFirstReader
         $this->addImages($guide, $home['text'], $homeFile);
 
         $label = '';
+        // whether the home's cards are numbered ("Chapter 1"), so a card without a number (such as a Preface) can
+        // become an unnumbered section
+        $cardsNumbered = false;
+        foreach ((array)$home['cards'] as $card) {
+            if (isset($card['number'])) {
+                $cardsNumbered = true;
+            }
+        }
         $sectionNumber = 0;
         foreach ($sidebar as $entry) {
             $sectionNumber++;
@@ -243,7 +251,7 @@ class DocsifyFirstReader
             if (isset($home['cards'][$entry['file']])) {
                 $sectionCard = $home['cards'][$entry['file']];
             }
-            $section = $this->readSection($guideFolder, $sectionNumber, $entry, $sectionCard, $homeFile);
+            $section = $this->readSection($guideFolder, $sectionNumber, $entry, $sectionCard, $homeFile, $cardsNumbered);
             if ($label === '' && isset($section->meta['_label'])) {
                 $label = $section->meta['_label'];
             }
@@ -443,8 +451,9 @@ class DocsifyFirstReader
 
     // ---- sections and pages ----
 
-    // $entry: the section in the sidebar ['title', 'file', 'pages']; $card: its card on the guide home
-    private function readSection(string $guideFolder, int $number, array $entry, array $card, string $homeFile): Page
+    // $entry: the section in the sidebar ['title', 'file', 'pages']; $card: its card on the guide home;
+    // $cardsNumbered: whether the home's cards have numbers
+    private function readSection(string $guideFolder, int $number, array $entry, array $card, string $homeFile, bool $cardsNumbered): Page
     {
         $sectionSlug = $this->sectionSlug($entry);
         $sectionFolder = $guideFolder . '/' . sprintf('%02d', $number) . '.' . $sectionSlug;
@@ -468,7 +477,12 @@ class DocsifyFirstReader
         } elseif (isset($card['number'])) {
             $sectionNumber = $card['number'];
         }
-        $settings['section_number'] = $sectionNumber;
+        if ($parsed['number'] === '' && $card !== [] && !isset($card['number']) && $cardsNumbered) {
+            // a card without a number among numbered ones (such as a Preface) is an unnumbered section in Grav too
+            $settings['numbered'] = false;
+        } else {
+            $settings['section_number'] = $sectionNumber;
+        }
         if (isset($card['description'])) {
             $settings['description'] = $card['description'];
         }

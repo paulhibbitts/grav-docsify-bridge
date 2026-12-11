@@ -381,6 +381,33 @@ if (!str_contains($sizedBack, ' ":size=50%")') || !str_contains($sizedBack, ' ":
 }
 $failed += report('An image\'s size becomes a style in Grav, and its size again in Docsify', $differences);
 
+// 10a3. A Preface (as Docsify Site Starter makes it: first in the sidebar, with a card that has no number) becomes an
+//       unnumbered section in Grav, so its card isn't "Section 1" beside the real Section 1, and it comes back without
+//       a number
+copyFolder("$samples/jumpstart-guide", "$work/preface-guide");
+file_put_contents("$work/preface-guide/preface.md", "# Preface\n\nSay why you wrote this guide.\n");
+file_put_contents("$work/preface-guide/_sidebar.md", "- [Preface](preface.md)\n" . file_get_contents("$work/preface-guide/_sidebar.md"));
+$home = (string)file_get_contents("$work/preface-guide/home.md");
+$home = preg_replace('/<div class="card-list-rows">\n\n/', "<div class=\"card-list-rows\">\n\n<div class=\"card\">\n\n" .
+    "## [Preface](preface.md) <!-- {docsify-ignore} -->\n\nWhy this guide was written.\n\n</div>\n\n", $home, 1);
+file_put_contents("$work/preface-guide/home.md", $home);
+convert('docsify2grav', "$work/preface-guide", "$work/preface-guide-grav");
+convert('grav2docsify', "$work/preface-guide-grav", "$work/preface-guide-back", 'single clean');
+$differences = [];
+$prefaceSection = (string)@file_get_contents("$work/preface-guide-grav/01.my-open-guide/01.preface/section.md");
+if (!str_contains($prefaceSection, 'numbered: false') || str_contains($prefaceSection, 'section_number')) {
+    $differences[] = 'the Preface in Grav isn\'t an unnumbered section';
+}
+$firstSection = (string)@file_get_contents("$work/preface-guide-grav/01.my-open-guide/02.getting-started/section.md");
+if (!str_contains($firstSection, "section_number: '1'")) {
+    $differences[] = 'Getting Started in Grav isn\'t Section 1';
+}
+$homeBack = (string)@file_get_contents("$work/preface-guide-back/home.md");
+if (!preg_match('/<div class="card">\s*(?:!\[[^\n]*\n\s*)?## \[Preface\]/', $homeBack) || !str_contains($homeBack, "Section 1\n\n## [Getting Started]")) {
+    $differences[] = 'back in Docsify, the Preface card has a number or Getting Started isn\'t Section 1';
+}
+$failed += report('A Preface becomes an unnumbered section in Grav, and comes back without a number', $differences);
+
 // 10b. A course from Jumpstart keeps its name in Grav: from its README.md (Docsify-This), or from a Starter Kit's
 //      index.html (name: '…'), with its folder named after it; its due-date badges (on the home page and in the schedule)
 //      and button to the first week become Open Course Space shortcodes, its weeks get descriptions, and the banner of its
