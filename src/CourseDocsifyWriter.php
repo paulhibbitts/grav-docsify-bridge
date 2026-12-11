@@ -863,6 +863,7 @@ class CourseDocsifyWriter
         $markdown = Embeds::toDocsify($markdown);
         $markdown = Callouts::toDocsify($markdown);
         $markdown = Links::newTabToDocsify($markdown);
+        $markdown = Links::imageSizeToDocsify($markdown);
         $markdown = Links::mapToDocsify($markdown, $this->addresses, $gravPath, $this->pageLinks);
         foreach (Callouts::unknownShortcodes($markdown) as $name) {
             $this->warnings[] = $where . ': the [' . $name . '] shortcode only works in Grav (left as it is)';

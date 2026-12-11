@@ -6,6 +6,11 @@ namespace OPG;
 // with a keyboard, a screen reader and on phones: [Pressbooks](/guide/glossary.md?id=glossary-pressbooks "A book …")
 class Glossary
 {
+    // The note on how to add a term, as Docsify Site Starter writes it on a Glossary page, and the same note for
+    // Grav, where the terms are in the page's settings. Each becomes the other on the way across.
+    public const DOCSIFY_HOW_TO = '<!-- Add more terms like the ones above, in A–Z order: an <a id="glossary-…"></a> line, the term in bold, then its definition. -->';
+    public const GRAV_HOW_TO = '<!-- Add more terms in this page\'s settings, under glossary: – each with its term and definition. Grav lists them A–Z. -->';
+
     // A Glossary page's terms, from its glossary: settings. Returns lowercase term => definition.
     public static function entries(Page $page): array
     {
@@ -111,6 +116,8 @@ class Glossary
             $newBody .= "\n";
         }
         $newBody .= $after;
+        // the note on adding a term says how it's done in Grav
+        $newBody = str_replace(self::DOCSIFY_HOW_TO, self::GRAV_HOW_TO, $newBody);
         return ['entries' => $entries, 'body' => rtrim($newBody)];
     }
 

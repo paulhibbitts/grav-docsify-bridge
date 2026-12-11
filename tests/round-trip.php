@@ -346,6 +346,41 @@ if (!str_contains($firstPage, '[open educational resource](/glossary.md?id=gloss
 }
 $failed += report('A Jumpstart guide\'s Glossary and callouts move to Grav, and its term still links to the Glossary', $differences);
 
+// 10a. The Glossary's note on adding a term says how it's done in Grav, and in Docsify again on the way back
+$differences = [];
+if (!str_contains($glossaryPage, "under glossary:") || str_contains($glossaryPage, '<a id="glossary-…">')) {
+    $differences[] = 'the Glossary page in Grav still has the Docsify note on adding a term';
+}
+$glossaryBack = (string)@file_get_contents("$work/jumpstart-guide-back/glossary.md");
+if (!str_contains($glossaryBack, 'an <a id="glossary-…"></a> line, the term in bold')) {
+    $differences[] = 'the Glossary page back in Docsify doesn\'t have the Docsify note on adding a term';
+}
+$failed += report('A Glossary\'s note on adding a term fits Grav, and Docsify on the way back', $differences);
+
+// 10a2. An image's size (':size=50%' or ':size=300x200') becomes a style in Grav (a theme can't override it), and its size again in
+//       Docsify on the way back; a banner's size is dropped, so it stays a banner
+copyFolder("$samples/jumpstart-guide", "$work/sized-guide");
+mkdir("$work/sized-guide/images");
+copy("$samples/docsify-guide/viktor-forgacs-click-LNwIJHUtED4-unsplash.jpg", "$work/sized-guide/images/photo.jpg");
+file_put_contents("$work/sized-guide/putting-it-into-practice/an-example.md",
+    "\n![Half width](../images/photo.jpg \":size=50%\")\n\n![Set size](../images/photo.jpg ':size=300x200')\n\n" .
+    "![Sized banner](../images/photo.jpg \":class=banner-image :size=50%\")\n", FILE_APPEND);
+convert('docsify2grav', "$work/sized-guide", "$work/sized-guide-grav");
+convert('grav2docsify', "$work/sized-guide-grav", "$work/sized-guide-back", 'single clean');
+$differences = [];
+$sizedPage = (string)@file_get_contents("$work/sized-guide-grav/01.my-open-guide/03.putting-it-into-practice/01.an-example/section-page.md");
+if (!str_contains($sizedPage, '](photo.jpg?style=width:50%)') || !str_contains($sizedPage, '](photo.jpg?style=width:300px;height:200px)')) {
+    $differences[] = 'the images in Grav don\'t have their width (and height) as a style';
+}
+if (!str_contains($sizedPage, '![Sized banner](photo.jpg?cropZoom=1200,300)')) {
+    $differences[] = 'the banner in Grav isn\'t just a banner crop (a banner\'s size is dropped)';
+}
+$sizedBack = (string)@file_get_contents("$work/sized-guide-back/putting-it-into-practice/an-example.md");
+if (!str_contains($sizedBack, ' ":size=50%")') || !str_contains($sizedBack, ' ":size=300x200")')) {
+    $differences[] = 'the images back in Docsify don\'t have their size';
+}
+$failed += report('An image\'s size becomes a style in Grav, and its size again in Docsify', $differences);
+
 // 10b. A course from Jumpstart keeps its name in Grav: from its README.md (Docsify-This), or from a Starter Kit's
 //      index.html (name: '…'), with its folder named after it; its due-date badges (on the home page and in the schedule)
 //      and button to the first week become Open Course Space shortcodes, its weeks get descriptions, and the banner of its

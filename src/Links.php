@@ -307,24 +307,41 @@ class Links
     // [Quiz](https://example.org ':class=button') → [Quiz](https://example.org?classes=button).
     // The kits' banner images become an image Grav crops to a wide strip, which works in any theme:
     // ![alt](photo.jpg ':class=banner-image') → ![alt](photo.jpg?cropZoom=1200,300). Grav has nothing like :no-zoom,
-    // so it's dropped.
+    // so it's dropped. An image's size becomes a style, which wins over a theme's own image width:
+    // ![alt](photo.jpg ':size=50%') → ![alt](photo.jpg?style=width:50%), ':size=300x200' → ?style=width:300px;height:200px.
+    // A banner already fills the width, so a banner's size is dropped (and it comes back to Docsify as a banner).
     public static function imageOptionsToGrav(string $markdown): string
     {
-        $pattern = '/(!?\[[^\]]*\]\()([^)\s]+) ([\'"])([^\'")]*:(?:no-zoom|class=)[^\'")]*)\3\)/';
+        $pattern = '/(!?\[[^\]]*\]\()([^)\s]+) ([\'"])([^\'")]*:(?:no-zoom|class=|size=)[^\'")]*)\3\)/';
         return preg_replace_callback($pattern, function ($match) {
             $isImage = str_starts_with($match[1], '!');
             $classes = [];
             $options = [];
+            $sizeStyle = '';
+            $isBanner = false;
             foreach (preg_split('/\s+/', trim($match[4])) as $option) {
+                // an image's size: a width (300 or 50%), or a width and height (300x200)
+                if ($isImage && preg_match('/^:size=([0-9]+%?)(?:x([0-9]+%?))?$/', $option, $size) === 1) {
+                    $sizeStyle = 'width:' . self::cssLength($size[1]);
+                    if (isset($size[2])) {
+                        $sizeStyle .= ';height:' . self::cssLength($size[2]);
+                    }
+                    continue;
+                }
                 if (!str_starts_with($option, ':class=')) {
                     continue;
                 }
                 $class = substr($option, strlen(':class='));
                 if ($isImage && isset(self::BANNER_CROPS[$class])) {
                     $options[] = 'cropZoom=' . self::BANNER_CROPS[$class];
+                    $isBanner = true;
                 } else {
                     $classes[] = $class;
                 }
+            }
+            // the image's size, unless it's a banner
+            if ($sizeStyle !== '' && !$isBanner) {
+                $options[] = 'style=' . $sizeStyle;
             }
             // several classes go in one classes= (Grav reads only one)
             if (count($classes) > 0) {
@@ -341,6 +358,31 @@ class Links
             }
             return $match[1] . $source . ')';
         }, $markdown);
+    }
+
+    // Grav's image style → Docsify's size, the way back from imageOptionsToGrav:
+    // ![alt](photo.jpg?style=width:50%) → ![alt](photo.jpg ":size=50%"),
+    // ?style=width:300px;height:200px → ":size=300x200"
+    public static function imageSizeToDocsify(string $markdown): string
+    {
+        $pattern = '/(!\[[^\]]*\]\()([^)\s?]+)\?style=width:([0-9]+(?:%|px));?(?:height:([0-9]+(?:%|px));?)?\)/';
+        return preg_replace_callback($pattern, function ($match) {
+            // Docsify's size has no px: 300px is 300
+            $size = str_replace('px', '', $match[3]);
+            if (isset($match[4]) && $match[4] !== '') {
+                $size .= 'x' . str_replace('px', '', $match[4]);
+            }
+            return $match[1] . $match[2] . ' ":size=' . $size . '")';
+        }, $markdown);
+    }
+
+    // A Docsify size (300 or 50%) as a CSS length (300px or 50%)
+    private static function cssLength(string $size): string
+    {
+        if (str_ends_with($size, '%')) {
+            return $size;
+        }
+        return $size . 'px';
     }
 
     // the kits' banner image classes, and the width and height Grav crops them to (about the kits' banner shapes)

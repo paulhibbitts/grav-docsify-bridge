@@ -658,6 +658,8 @@ class DocsifyWriter
         if ($byLetter) {
             $list = array_merge([Callouts::letterBar($letters), ''], $list);
         }
+        // the note on adding a term says how it's done in Docsify
+        $body = str_replace(Glossary::GRAV_HOW_TO, Glossary::DOCSIFY_HOW_TO, $body);
         // in the text, the list has its own generated marks (the foot is marked as a whole)
         $marker = '<!-- grav: [glossary] -->';
         if (str_contains($body, $marker)) {
@@ -709,6 +711,7 @@ class DocsifyWriter
         $markdown = Embeds::toDocsify($markdown);
         $markdown = Callouts::toDocsify($markdown);
         $markdown = Links::newTabToDocsify($markdown);
+        $markdown = Links::imageSizeToDocsify($markdown);
         $this->recordKeptLinks($where, $markdown);
         $inFolder = str_contains($where, '/');
         // the Docsify files that links now go to, which gravOnly() then leaves alone
