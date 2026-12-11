@@ -434,6 +434,24 @@ class Helpers
         return '';
     }
 
+    // Whether the site shows Keep My Place's Continue reading link. A Starter Kit has it on when its index.html loads
+    // docsify-keep-my-place.js (a line not commented out), and a Docsify-This repo when its README.md's
+    // Docsify-This link (the first one: the others are for single pages) has keep-my-place=true, as Docsify Site
+    // Starter writes them. A site with neither file keeps it on, as Grav's guides start.
+    public static function siteKeepsPlace(string $dir): bool
+    {
+        $indexFile = rtrim($dir, '/') . '/index.html';
+        if (is_file($indexFile)) {
+            $html = preg_replace('/<!--.*?-->/s', '', (string)file_get_contents($indexFile));
+            return str_contains($html, 'docsify-keep-my-place.js');
+        }
+        $readme = rtrim($dir, '/') . '/README.md';
+        if (is_file($readme) && preg_match('/docsify-this\.net\/\?[^\s)"]*/', (string)file_get_contents($readme), $found) === 1) {
+            return preg_match('/[?&]keep-my-place=true\b/', $found[0]) === 1;
+        }
+        return true;
+    }
+
     // A Starter Kit's site name (name: '…' in the index.html in $dir); '' if none
     public static function kitSiteName(string $dir): string
     {

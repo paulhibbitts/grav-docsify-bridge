@@ -417,7 +417,8 @@ class DocsifyFirstReader
         $settings['child_type'] = 'section';
         $settings['hide_git_sync_repo_link'] = false;
         $settings['show_search_box'] = true;
-        $settings['keep_my_place'] = true;
+        // Continue reading on the guide home, as the Docsify site has it
+        $settings['keep_my_place'] = Helpers::siteKeepsPlace($this->dir);
         if ($home['side_box'] !== '') {
             // Grav's editor ends this multi-line setting with a new line
             $settings['side_box'] = $home['side_box'] . "\n";

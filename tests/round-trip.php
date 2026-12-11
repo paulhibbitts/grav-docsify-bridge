@@ -445,6 +445,31 @@ if (!str_contains($courseSettings, "navbar_bg_color: '#0f766e'")) {
 }
 $failed += report('The site\'s colour becomes the Guide Color or Course Color in Grav', $differences);
 
+// 10a5. Continue reading (Keep My Place) carries across as Docsify Site Starter writes it: on in a Starter Kit whose
+//       index.html loads the plugin (not in a comment), and in a Docsify-This repo whose README link has
+//       keep-my-place=true; off otherwise
+$keepPlaceCases = [
+    'kit-on' => ['index.html', "<script src=\"assets/js/docsify-keep-my-place.js\"></script>\n", true],
+    'kit-off' => ['index.html', "<!-- <script src=\"assets/js/docsify-keep-my-place.js\"></script> -->\n", false],
+    'link-on' => ['README.md', "https://docsify-this.net/?basePath=https://example.org/repo&keep-my-place=true\n", true],
+    'link-off' => ['README.md', "https://docsify-this.net/?basePath=https://example.org/repo&searchbox=true\n", false],
+];
+$differences = [];
+foreach ($keepPlaceCases as $name => $case) {
+    copyFolder("$samples/jumpstart-guide", "$work/place-$name");
+    file_put_contents("$work/place-$name/" . $case[0], $case[1], FILE_APPEND);
+    convert('docsify2grav', "$work/place-$name", "$work/place-$name-grav");
+    $guideSettings = (string)@file_get_contents("$work/place-$name-grav/01.my-open-guide/section-list.md");
+    $expected = 'keep_my_place: false';
+    if ($case[2]) {
+        $expected = 'keep_my_place: true';
+    }
+    if (!str_contains($guideSettings, $expected)) {
+        $differences[] = "$name: the guide doesn't have $expected";
+    }
+}
+$failed += report('Continue reading carries across from a Starter Kit or a Docsify-This link', $differences);
+
 // 10b. A course from Jumpstart keeps its name in Grav: from its README.md (Docsify-This), or from a Starter Kit's
 //      index.html (name: '…'), with its folder named after it; its due-date badges (on the home page and in the schedule)
 //      and button to the first week become Open Course Space shortcodes, its weeks get descriptions, and the banner of its
