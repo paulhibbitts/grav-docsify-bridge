@@ -320,7 +320,7 @@ class CourseDocsifyReader
         if ($this->courseDescription !== '') {
             $settings['description'] = $this->courseDescription;
         }
-        // the site's colour (from Docsify Site Starter) tints the course navbar, as its Course Color
+        // the site's colour becomes the Course Color
         $color = Helpers::siteThemeColor($this->dir);
         if ($color !== '') {
             $settings['navbar_bg_color'] = $color;
@@ -330,28 +330,31 @@ class CourseDocsifyReader
         $site->coursePage = $this->newPage('course', '', 'course.md', $settings);
     }
 
-    // The name of the page listing the modules, in the course menu: from the sidebar's module links when they all
-    // start with the same word and a number, as Docsify Site Starter writes them ("Week 1 (Jan 4 – 10)" → Weeks,
-    // "Unit 1" → Units); else Modules. Only the numbered pages count (module-01.md, week-1.md), not a Course Welcome.
+    // The course menu's name for the modules, from the sidebar's links to them:
+    // "Week 1 (Jan 4 – 10)", "Week 2 …" → Weeks; "Unit 1" → Units. Modules if the links don't share a word.
     private function modulesTitle(): string
     {
         $word = '';
         foreach ($this->sidebar['modules'] as $file => $label) {
-            if (preg_match('/^(module|week)-?[0-9]+\.md$/i', $file) !== 1) {
+            // only the numbered pages (module-01.md, week-1.md), not a Course Welcome
+            $isNumberedPage = preg_match('/^(module|week)-?[0-9]+\.md$/i', $file) === 1;
+            if (!$isNumberedPage) {
                 continue;
             }
+            // the word before the number: "Week 1 (Jan 4 – 10)" → Week
             if (preg_match('/^([A-Za-z]+) [0-9]+\b/', $label, $found) !== 1) {
                 return 'Modules';
             }
-            if ($word !== '' && $found[1] !== $word) {
+            $labelWord = $found[1];
+            if ($word !== '' && $labelWord !== $word) {
                 return 'Modules';
             }
-            $word = $found[1];
+            $word = $labelWord;
         }
         if ($word === '') {
             return 'Modules';
         }
-        // Class → Classes, Week → Weeks
+        // Week → Weeks, Class → Classes
         if (preg_match('/(s|x|ch|sh)$/i', $word) === 1) {
             return ucfirst($word) . 'es';
         }

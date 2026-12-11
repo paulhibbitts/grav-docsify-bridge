@@ -414,42 +414,57 @@ class Helpers
         return str_starts_with(ltrim($line, '> '), '<!-- grav-embed:');
     }
 
-    // The site's colour, as '#8b1e5c', for Grav's Guide Color or Course Color; '' if none. A Starter Kit keeps it
-    // in assets/css/custom.css (--theme-color: #8b1e5c, outside the file's commented-out examples), and a
-    // Docsify-This repo in its README.md's Docsify-This link (theme-color=8b1e5c)
+    // The site's colour, such as '#8b1e5c', or '' if none.
+    // Starter Kit: --theme-color in assets/css/custom.css. Docsify-This: theme-color in the README's link.
     public static function siteThemeColor(string $dir): string
     {
         $cssFile = rtrim($dir, '/') . '/assets/css/custom.css';
         if (is_file($cssFile)) {
+            // leave out /* … */ comments, as the kit's file has example colours in them
             $css = preg_replace('/\/\*.*?\*\//s', '', (string)file_get_contents($cssFile));
             if (preg_match_all('/--theme-color:\s*(#[0-9a-fA-F]{6}|#[0-9a-fA-F]{3})\s*;/', $css, $found) > 0) {
-                // the last one, as in CSS
+                // the last one wins, as in CSS
                 return end($found[1]);
             }
         }
-        $readme = rtrim($dir, '/') . '/README.md';
-        if (is_file($readme) && preg_match('/docsify-this\.net\/\?(?:[^\s)"]*&)?theme-color=([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b/', (string)file_get_contents($readme), $found) === 1) {
-            return '#' . $found[1];
+        $settings = self::docsifyThisSettings($dir);
+        if (isset($settings['theme-color']) && preg_match('/^([0-9a-fA-F]{6}|[0-9a-fA-F]{3})$/', $settings['theme-color']) === 1) {
+            return '#' . $settings['theme-color'];
         }
         return '';
     }
 
-    // Whether the site shows Keep My Place's Continue reading link. A Starter Kit has it on when its index.html loads
-    // docsify-keep-my-place.js (a line not commented out), and a Docsify-This repo when its README.md's
-    // Docsify-This link (the first one: the others are for single pages) has keep-my-place=true, as Docsify Site
-    // Starter writes them. A site with neither file keeps it on, as Grav's guides start.
+    // Whether a guide shows the Continue reading link (Keep My Place).
+    // Starter Kit: index.html loads docsify-keep-my-place.js. Docsify-This: keep-my-place=true in the README's link.
     public static function siteKeepsPlace(string $dir): bool
     {
         $indexFile = rtrim($dir, '/') . '/index.html';
         if (is_file($indexFile)) {
+            // leave out <!-- … --> comments, so a commented-out script line counts as off
             $html = preg_replace('/<!--.*?-->/s', '', (string)file_get_contents($indexFile));
             return str_contains($html, 'docsify-keep-my-place.js');
         }
-        $readme = rtrim($dir, '/') . '/README.md';
-        if (is_file($readme) && preg_match('/docsify-this\.net\/\?[^\s)"]*/', (string)file_get_contents($readme), $found) === 1) {
-            return preg_match('/[?&]keep-my-place=true\b/', $found[0]) === 1;
+        $settings = self::docsifyThisSettings($dir);
+        if (count($settings) > 0) {
+            return isset($settings['keep-my-place']) && $settings['keep-my-place'] === 'true';
         }
+        // neither file: on, as a new Grav guide starts
         return true;
+    }
+
+    // The settings in the first Docsify-This link in the README (the site's own link, as Docsify Site Starter
+    // writes it), such as ['basePath' => '…', 'theme-color' => '8b1e5c']; [] if there's none
+    private static function docsifyThisSettings(string $dir): array
+    {
+        $readme = rtrim($dir, '/') . '/README.md';
+        if (!is_file($readme)) {
+            return [];
+        }
+        if (preg_match('/docsify-this\.net\/\?([^\s)"]+)/', (string)file_get_contents($readme), $found) !== 1) {
+            return [];
+        }
+        parse_str($found[1], $settings);
+        return $settings;
     }
 
     // A Starter Kit's site name (name: '…' in the index.html in $dir); '' if none

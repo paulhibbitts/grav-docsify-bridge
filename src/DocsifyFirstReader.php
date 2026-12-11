@@ -236,8 +236,7 @@ class DocsifyFirstReader
         $this->addImages($guide, $home['text'], $homeFile);
 
         $label = '';
-        // whether the home's cards are numbered ("Chapter 1"), so a card without a number (such as a Preface) can
-        // become an unnumbered section
+        // whether the home's cards have numbers ("Chapter 1"), for a card without one, such as a Preface
         $cardsNumbered = false;
         foreach ((array)$home['cards'] as $card) {
             if (isset($card['number'])) {
@@ -417,14 +416,14 @@ class DocsifyFirstReader
         $settings['child_type'] = 'section';
         $settings['hide_git_sync_repo_link'] = false;
         $settings['show_search_box'] = true;
-        // Continue reading on the guide home, as the Docsify site has it
+        // the Continue reading link, on or off as in the Docsify site
         $settings['keep_my_place'] = Helpers::siteKeepsPlace($this->dir);
         if ($home['side_box'] !== '') {
             // Grav's editor ends this multi-line setting with a new line
             $settings['side_box'] = $home['side_box'] . "\n";
         }
         $settings['hide_next_prev_page_buttons'] = false;
-        // the site's colour (from Docsify Site Starter) tints the guide's header, as its Guide Color
+        // the site's colour becomes the Guide Color
         $color = Helpers::siteThemeColor($this->dir);
         if ($color !== '') {
             $settings['navbar_bg_color'] = $color;
@@ -458,7 +457,7 @@ class DocsifyFirstReader
     // ---- sections and pages ----
 
     // $entry: the section in the sidebar ['title', 'file', 'pages']; $card: its card on the guide home;
-    // $cardsNumbered: whether the home's cards have numbers
+    // $cardsNumbered: whether the other cards have numbers
     private function readSection(string $guideFolder, int $number, array $entry, array $card, string $homeFile, bool $cardsNumbered): Page
     {
         $sectionSlug = $this->sectionSlug($entry);
@@ -483,8 +482,9 @@ class DocsifyFirstReader
         } elseif (isset($card['number'])) {
             $sectionNumber = $card['number'];
         }
-        if ($parsed['number'] === '' && $card !== [] && !isset($card['number']) && $cardsNumbered) {
-            // a card without a number among numbered ones (such as a Preface) is an unnumbered section in Grav too
+        // a card without a number among numbered ones, such as a Preface, stays unnumbered in Grav
+        $isUnnumberedCard = $card !== [] && !isset($card['number']) && $parsed['number'] === '';
+        if ($isUnnumberedCard && $cardsNumbered) {
             $settings['numbered'] = false;
         } else {
             $settings['section_number'] = $sectionNumber;
