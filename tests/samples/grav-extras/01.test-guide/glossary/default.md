@@ -11,3 +11,5 @@ glossary:
 Terms used in this guide.
 
 [glossary]
+
+<!-- Add more terms in this page's settings, under glossary: – each with its term and definition. Grav lists them A–Z. -->

@@ -165,6 +165,9 @@ class DocsifyReader
         $text = Helpers::hideCode($text, $codeParts);
         $text = Callouts::toGrav($text);
         $text = Embeds::toGrav($text);
+        // an image's size (':size=50%') back to Grav's style, and the Glossary's note on adding a term in Grav's words
+        $text = Links::imageOptionsToGrav($text);
+        $text = str_replace(Glossary::DOCSIFY_HOW_TO, Glossary::GRAV_HOW_TO, $text);
         $text = Links::toGrav($text, $this->singleGuide, $this->siteUrl, true, $keptLinks);
         $text = Links::newTabToGrav($text);
         return Helpers::showCode($text, $codeParts);

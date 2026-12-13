@@ -18,6 +18,8 @@ Glossary terms: [term]Markdown[/term], [term name="OER"]open resources[/term] an
 
 ![Two classes](banner.jpg?classes=wide,round)
 
+![A sized image](banner.jpg?style=width:50%)
+
 [details summary="First section" class="accordion"]
 Text in the first section.
 [/details]
