@@ -97,8 +97,8 @@ Before each commit:
    for f in convert.php cli-test.php src/*.php tests/round-trip.php; do php -l "$f"; done
    ```
 
-3. Put the Grav output in the two Grav test sites and look at them in MAMP (Grav 2, with the Quark 2 Open Publishing
-   theme and a `mytheme` child theme):
+3. To see Grav output in a real site, put it in one of the two Grav test sites and open them in MAMP (Grav 2, with
+   the Quark 2 Open Publishing theme and My Theme, which extends it):
 
    - `~/GitHub/_TESTS/bridge-grav-guide` – http://localhost:8888/_TESTS/bridge-grav-guide/
    - `~/GitHub/_TESTS/bridge-grav-course` – http://localhost:8888/_TESTS/bridge-grav-course/
@@ -142,7 +142,7 @@ matching sample, and run the checks.
 | In Docsify | Where | What the Bridge does with it |
 |---|---|---|
 | `home.md` | Any folder of the repo; the shortest path wins (top, repo folder or a kit's `docs/`) | That folder is the Docsify site (`findDocsifyFolder()` in `convert.php`) |
-| `_sidebar.md` in a folder | Guide sites | A folder with its own sidebar with links is a guide. `- [Title](file.md)` is a section; `- Title` starts a group whose first link (Overview) is the section's page and whose other links are its pages |
+| `_sidebar.md` in a folder | Guide sites | A folder with its own sidebar with links is a guide (with none, a sidebar at the top makes a single guide site). `- [Title](file.md)` is a section; `- Title` starts a group whose first link (Overview) is the section's page and whose other links are its pages |
 | `_navbar.md` | Guide sites and courses | Links to the guide's or course's own pages that aren't in the sidebar become menu pages (Topics, Resources …), in the navbar's order. `- [Name](home.md ":class=site-title")` is read as the site's or course's name |
 | `README.md` in a folder | Guide sites | A guide's home, or a section's page |
 | `<div class="card">` blocks in `card-list`, `card-list-rows`, `card-list-sections` or `card-list-guides` | Guides page and guide homes | Each guide's and section's card (image, label, title, description). The list's class gives Cards Per Row (`card-list-rows` 1, `card-list` 2, otherwise 3); `card-lines-2` or `card-lines-3` gives the Description Line Limit |
@@ -156,7 +156,7 @@ matching sample, and run the checks.
 | `:class=banner-image` or `banner-tall-image` on an image | Kit courses | A banner at the top of the home page becomes the course's header image; on a module page, the module's. Grav crops it with `?cropZoom=1200,300` (or `1200,420`), and the crop comes back as a banner |
 | `<blockquote class="announcement">` (also `announcement announcement-card`) | Course homes | Each becomes a part of the home page in an alert box, shown with `[plugin:page-inject]` |
 | `lms-schedule.md` beside `schedule.md` (any `lms-` copy) | Open Course Starter Kit | Left out: Grav embeds the page itself |
-| `<div class="video-container-16by9">` around an `<iframe>` | Kits and Docsify-This | Embeds: becomes `[googleslides]`, `[youtube]`, `[h5p]` or `[iframe]` |
+| An `<iframe>`, maybe inside `<div class="video-container-16by9">` | Kits and Docsify-This | Becomes `[googleslides]`, `[youtube]`, `[h5p]` or `[iframe]`; the Bridge writes embeds back inside that div |
 | `:class=button` (and `button-rounded`), `<span class='badge'>`, `:fas fa-calendar:` icons, `<div class="accordion">` | Kits and Docsify-This | Become `[button]`, `[badge]`, `[fa]` and `[details … class="accordion"]` |
 | `<!-- {docsify-ignore} -->` | Headings and card titles the Bridge writes | Keeps them out of the sidebar; removed on the way to Grav |
 | `<style>aside.sidebar, button.sidebar-toggle { display: none … }</style>` | End of pages outside the reading order | Hides the sidebar (`DocsifyWriter::HIDE_SIDEBAR`); removed on the way back |
@@ -209,15 +209,17 @@ the web server), which is removed when the request ends, however it ends.
   images. A title or subtitle changed in Docsify goes into the settings; the rest of the front matter comes back as
   written. The text the Bridge added (titles, cards, back links) is between `<!-- grav:gen -->` marks and is left out.
 - **A site made in Docsify** is worked out from its sidebars, navbars and cards (`DocsifyFirstReader`). Settings that
-  only Grav has get the skeleton's defaults, and `bridge-notes.txt` lists them. Pages not in a guide (an About page, the
-  top `README.md`, `_coverpage.md`, `_footer.md`) aren't moved and are listed.
+  only Grav has get the skeleton's defaults, and `bridge-notes.txt` lists them. Pages not in a guide (such as an About
+  page) aren't moved and are listed; the top `README.md` is the repo's own GitHub page, not part of the site.
 - A list on a guide home that only links to the guide's own pages (the Open Publishing Starter Kit's "Website Pages")
-  is left out: Grav shows section cards.
+  is left out: Grav shows section cards. A site's own `_coverpage.md` and `_footer.md` aren't used in Grav, and are
+  listed.
 - A card without a number among numbered ones, such as Docsify Site Starter's Preface, becomes an unnumbered section.
 - A Glossary on its own in the sidebar becomes the guide's Glossary menu page, its list goes into the `glossary:`
   settings, and links to its entries become `[term]…[/term]`.
 - Docsify-This's image grid (a list of three or more images and nothing else) becomes one image a line.
-- Pages whose text talks about Docsify (`_sidebar.md`, "published with Docsify") are listed to check their wording.
+- Pages whose text talks about Docsify (`_sidebar.md`, "published with Docsify") are listed to check their wording,
+  for guides and courses alike. A page with footnotes gets `markdown: extra: true`, so Grav shows them.
 - The tips say how to set the site's Home Page and Site Title, which Grav keeps outside the `pages` folder.
 
 ### Docsify to Grav: courses
@@ -229,19 +231,21 @@ the web server), which is removed when the request ends, however it ends.
   `01.my-course`). Each sidebar link to a page of the site is a module; module pages not in the sidebar become hidden
   modules. A course whose sidebar lists only weeks gets a Weekly Units page, and weeks not listed yet are unpublished.
 - Each navbar link becomes a menu page, and the Contact page and the sidebar's link groups become the course sidebar.
-- A module's banner and its `<small>Photo: …</small>` credit become its header image; its `##` heading after the title
-  becomes its description, and its headings move down a level (`##` to `###`).
+- A module's banner and its `<small>Photo: …</small>` credit become its header image, and a Learning Objectives TIP its
+  learning objectives. Its description is its `## … <!-- {docsify-ignore} -->` heading, or else its card's text on the
+  Modules page, or else its first paragraph. Its headings move down a level (`##` to `###`), unless they already
+  start at `###`.
 - A course with no banner on its home page gets its first module's banner as its header image.
-- **A site of several courses** becomes a Courses page (`course-list.md`) and a folder for each course, in the cards'
-  order.
+- **A site of several courses** becomes a Courses page (`course-list.md`) and a folder for each course – for a site
+  made in Docsify, in the order of the cards on its home page, with each course's name and description from its card.
 
 ### Grav to Docsify: guides
 
 - Each guide becomes a folder: `README.md` (its home), a folder per section with its `README.md` and pages, images
   beside their pages, a `_sidebar.md` with the reading order (which also sets Previous/Next) and a `_navbar.md`.
 - The Guides page becomes `home.md` with a card for each guide. One guide and no Guides page (as in a Pressbooks book)
-  makes a single guide site: the guide's home is `home.md` and its sections are top-level folders. Single guide site
-  in the form does the same for any zip.
+  makes a single guide site: the guide's home is `home.md` and its sections are top-level folders. Ticking Single
+  guide site makes one from the first guide.
 - A section with no text of its own that redirects to one of its pages (as the Pressbooks Converter's parts do) leads
   to that page from its card, Start Reading and the sidebar, since a Docsify page can't redirect.
 - Learning Objectives become a TIP at the top of the page. As a page has one TIP in Grav, the text's own TIPs become
@@ -299,7 +303,7 @@ the web server), which is removed when the request ends, however it ends.
 
 - Keep code readable for junior and intermediate developers: plain steps, clear names, brief comments – plain
   if/else steps, no `??`, arrow functions or template literals in JavaScript.
-- Each class and function starts with a comment saying what it does, often with an example; keep them up to date.
+- Classes and functions start with a comment saying what they do, often with an example; keep them up to date.
 - A page's own styles stay in its `<style>` block.
 - Add a check to `tests/round-trip.php` for each case that once came back changed, and a sample when a new kind of
   site is supported.
@@ -308,8 +312,8 @@ the web server), which is removed when the request ends, however it ends.
 
 - Use en dashes (–), never em dashes, in anything people read. Say "web server", never a bare "server".
 - Word things positively: say what people get, not what they're spared.
-- List Docsify before Grav, and free projects before Grav Premium Helios.
-- Messages from `convert.php` are shown to people as they are, so write them as plain sentences that say what to do.
+- List Docsify before Grav.
+- Messages from `convert.php` are shown on the page as they are, so they follow these rules too.
 
 ### The look
 
