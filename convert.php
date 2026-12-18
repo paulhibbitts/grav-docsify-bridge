@@ -406,7 +406,7 @@ function downloadRepoZip(array $repo, string $target): void
         fail('That repo is larger than the 200 MB limit.');
     }
     if ($finished === false || $status !== 200) {
-        fail('That repo couldn\'t be downloaded from ' . $hostName . '. Check the address, and that the repo is public.');
+        fail('That repo couldn\'t be downloaded from ' . $hostName . '. Check the address, and that the repo is public – or try again in a moment, as ' . $hostName . ' sometimes doesn\'t answer.');
     }
 }
 
