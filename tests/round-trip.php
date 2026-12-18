@@ -13,8 +13,8 @@
 //   docsify-courses-site – the Docsify-This Courses Site Template: a Courses page and three course folders
 //   pressbooks-book – Working Group Guide (excerpt) as the Grav Pressbooks Converter makes it, on a Books page
 //   common-cartridge-course – Digital Animation as the Grav Common Cartridge Converter makes it for Open Course Space
-//   jumpstart-guide, jumpstart-course – a guide and a course as Docsify Site Starter makes them (its
-//   example pages, for Docsify-This; images left out)
+//   jumpstart-guide, jumpstart-course, jumpstart-project, jumpstart-workshop – a guide, a course, project documentation
+//   and a workshop as Docsify Site Starter makes them (its example pages, for Docsify-This; images left out)
 //   (both copied from the converters' tests/expected output, with the address name put back for BOOK-SLUG or
 //   COURSE-SLUG; copy them again when the converters' output changes on purpose)
 // (a whole Open Course Space site of two courses is put together from these in test 5)
@@ -547,6 +547,64 @@ if (!str_contains($homeBack, ':class=button-rounded')) {
     $differences[] = 'the View Week 1 button didn\'t come back to Docsify rounded';
 }
 $failed += report('A Jumpstart course keeps its name and folder in Grav, with its badges, button, schedule items, week descriptions and card photo, and comes back with its card box', $differences);
+
+
+// 10c. Project documentation from Docsify Site Starter: a sidebar group whose first link isn't an Overview (Getting
+//      Started → Quick Start, Installation) keeps every link as a page in Grav, its section opening its first page,
+//      and comes back as the same group, with no Overview
+convert('docsify2grav', "$samples/jumpstart-project", "$work/jumpstart-project-grav");
+convert('grav2docsify', "$work/jumpstart-project-grav", "$work/jumpstart-project-back", 'single clean');
+$differences = [];
+$docsFolder = "$work/jumpstart-project-grav/01.my-project-docs";
+foreach (['01.getting-started/01.quick-start', '01.getting-started/02.installation', '02.guides/01.usage', '03.reference/01.configuration'] as $pageFolder) {
+    if (!is_file("$docsFolder/$pageFolder/section-page.md")) {
+        $differences[] = "there's no $pageFolder page in Grav";
+    }
+}
+$quickStart = (string)@file_get_contents("$docsFolder/01.getting-started/01.quick-start/section-page.md");
+if (!str_contains($quickStart, "title: 'Quick Start'")) {
+    $differences[] = 'the Quick Start page lost its title';
+}
+$gettingStarted = (string)@file_get_contents("$docsFolder/01.getting-started/section.md");
+if (!str_contains($gettingStarted, 'redirect: /my-project-docs/getting-started/quick-start')) {
+    $differences[] = 'the Getting Started section doesn\'t open its first page';
+}
+$sidebarBack = (string)@file_get_contents("$work/jumpstart-project-back/_sidebar.md");
+if (!str_contains($sidebarBack, "- Getting Started\n  - [Quick Start](getting-started/quick-start.md)\n  - [Installation](getting-started/installation.md)")) {
+    $differences[] = "the Getting Started group didn't come back the same:\n" . $sidebarBack;
+}
+if (str_contains($sidebarBack, '[Overview]')) {
+    $differences[] = 'the sidebar came back with an Overview link';
+}
+// a guide's groups still start with their Overview, as the section's own page
+if (!is_file("$work/jumpstart-guide-grav/01.my-open-guide/01.getting-started/01.why-this-guide/section-page.md")) {
+    $differences[] = 'a guide\'s first page after its Overview moved';
+}
+$failed += report('Project documentation\'s groups keep their first page in Grav, and come back with no Overview', $differences);
+
+
+// 10d. A workshop from Docsify Site Starter moves as a course: its menu of sessions is named Sessions, its regular-style
+//      check icons get Font Awesome 4's name (check-circle-o, as circle-check-o doesn't exist), and its large icon
+//      keeps its size in Grav and back in Docsify
+mkdir("$work/jumpstart-workshop-grav");
+convert('course2grav', "$samples/jumpstart-workshop", "$work/jumpstart-workshop-grav");
+$differences = [];
+$workshopFolder = "$work/jumpstart-workshop-grav/01.my-open-workshop";
+if (!str_contains((string)@file_get_contents("$workshopFolder/02.modules/module.md"), 'title: Sessions')) {
+    $differences[] = 'the menu of sessions isn\'t named Sessions';
+}
+$workshopHome = (string)@file_get_contents("$workshopFolder/01.home/course-page.md");
+if (!str_contains($workshopHome, '[fa="check-circle-o"][/fa]')) {
+    $differences[] = 'the check icons aren\'t check-circle-o';
+}
+if (!str_contains($workshopHome, '[fa="chalkboard-user" extras="2x"][/fa]')) {
+    $differences[] = 'the large icon lost its size in Grav';
+}
+convert('course2docsify', $workshopFolder, "$work/jumpstart-workshop-back");
+if (!str_contains((string)@file_get_contents("$work/jumpstart-workshop-back/home.md"), ':fas fa-chalkboard-user fa-fw fa-2x:')) {
+    $differences[] = 'the large icon lost its size back in Docsify';
+}
+$failed += report('A Jumpstart workshop\'s menu is named Sessions, and its icons show in Grav at their size', $differences);
 
 removeFolder($work);
 if ($failed === 0) {

@@ -467,7 +467,9 @@ class DocsifyFirstReader
         if (isset($card['label'], $card['number'])) {
             $cardLabel = $card['label'] . ' ' . $card['number'];
         }
-        $parsed = $this->parsePage($this->readFile($entry['file']), $entry['title'], $cardLabel);
+        // a group without an overview has no text of its own (its first page is one of its pages)
+        $sectionText = ($entry['overview'] ?? true) ? $this->readFile($entry['file']) : '';
+        $parsed = $this->parsePage($sectionText, $entry['title'], $cardLabel);
         if ($entry['group']) {
             // a sidebar group's name is the section's title (its first page may be called Overview)
             $parsed['title'] = $entry['title'];
@@ -506,6 +508,10 @@ class DocsifyFirstReader
             }
         }
         $settings['child_type'] = 'section-page';
+        if (!($entry['overview'] ?? true) && isset($this->gravAddresses[$entry['file']])) {
+            // Grav opens its first page, as the sidebar did (and on the way back, the group again has no Overview)
+            $settings['redirect'] = $this->gravAddresses[$entry['file']];
+        }
         // the section label ('Section', 'Part' …) is passed up to the guide, then removed
         $label = $parsed['label'];
         if ($label === '' && isset($card['label'])) {
@@ -964,6 +970,9 @@ class DocsifyFirstReader
     // The sidebar's reading order: '- [Title](file.md)' is a section on its own; '- Title' starts a group whose
     // first link (Overview) is the section's page and whose other links are its pages. A link may also have a
     // tooltip title: [Overview](file.md "Overview Chapter 3").
+    // A group whose first link isn't an overview (not a folder's README.md, nor called Overview), as in project
+    // documentation ("Getting Started" → Quick Start, Installation), keeps every link as a page: its section gets
+    // no page of its own ('overview' => false) and leads to its first page.
     private function parseSidebar(string $text): array
     {
         $sections = [];
@@ -988,6 +997,7 @@ class DocsifyFirstReader
                 }
                 if ($sections[$group]['file'] === '') {
                     $sections[$group]['file'] = $file;
+                    $sections[$group]['fileTitle'] = $found[1];
                 } else {
                     $sections[$group]['pages'][] = ['title' => $found[1], 'file' => $file];
                 }
@@ -996,9 +1006,18 @@ class DocsifyFirstReader
         // a group without any links isn't a section
         $withFiles = [];
         foreach ($sections as $section) {
-            if ($section['file'] !== '') {
-                $withFiles[] = $section;
+            if ($section['file'] === '') {
+                continue;
             }
+            $section['overview'] = true;
+            $isOverview = basename($section['file']) === 'README.md' || preg_match('/^overview$/i', $section['fileTitle'] ?? '') === 1;
+            if ($section['group'] && !$isOverview) {
+                // its first link is a page like the others (the section keeps the file, so its home card still matches)
+                $section['overview'] = false;
+                array_unshift($section['pages'], ['title' => $section['fileTitle'], 'file' => $section['file']]);
+            }
+            unset($section['fileTitle']);
+            $withFiles[] = $section;
         }
         return $withFiles;
     }

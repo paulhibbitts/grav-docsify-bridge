@@ -1,0 +1,8 @@
+- [Welcome](welcome)
+- [Session 1](session-01)
+- [Session 2](session-02)
+- [Session 3](session-03)
+- [Keep Going](keep-going)
+- **Quick Links**
+  - [![Shared Notes Icon](https://api.iconify.design/fa6-solid/pencil.svg?height=16&color=%23808080)Shared Notes](https://docs.google.com/document/)
+  - [![Workshop Feedback Icon](https://api.iconify.design/fa6-regular/comments.svg?height=16&color=%23808080)Workshop Feedback](https://forms.google.com/)

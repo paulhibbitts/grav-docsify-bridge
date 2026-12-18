@@ -331,13 +331,14 @@ class CourseDocsifyReader
     }
 
     // The course menu's name for the modules, from the sidebar's links to them:
-    // "Week 1 (Jan 4 – 10)", "Week 2 …" → Weeks; "Unit 1" → Units. Modules if the links don't share a word.
+    // "Week 1 (Jan 4 – 10)", "Week 2 …" → Weeks; "Unit 1" → Units; "Session 1" → Sessions. Modules if the links don't
+    // share a word.
     private function modulesTitle(): string
     {
         $word = '';
         foreach ($this->sidebar['modules'] as $file => $label) {
-            // only the numbered pages (module-01.md, week-1.md), not a Course Welcome
-            $isNumberedPage = preg_match('/^(module|week)-?[0-9]+\.md$/i', $file) === 1;
+            // only the numbered pages (module-01.md, week-1.md, a workshop's session-01.md), not a Course Welcome
+            $isNumberedPage = preg_match('/^(module|week|session)-?[0-9]+\.md$/i', $file) === 1;
             if (!$isNumberedPage) {
                 continue;
             }

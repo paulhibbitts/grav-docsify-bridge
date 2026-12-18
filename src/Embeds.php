@@ -216,7 +216,12 @@ class Embeds
             $style = 'far';
             $name = substr($name, 0, -2);
         }
-        return '<!-- ' . self::NOTE . ': ' . $match[0] . ' -->:' . $style . ' fa-' . $name . ' fa-fw:';
+        // a size from the shortcode's extras ([fa="star" extras="2x"]) comes back as fa-2x
+        $size = '';
+        if (preg_match('/extras="[^"]*?\b(lg|[2-9]x|10x)\b/', $match[0], $found) === 1) {
+            $size = ' fa-' . $found[1];
+        }
+        return '<!-- ' . self::NOTE . ': ' . $match[0] . ' -->:' . $style . ' fa-' . $name . ' fa-fw' . $size . ':';
     }
 
     // A responsive iframe, as in the Docsify course template (Docsify-This and the kits style video-container-16by9)
@@ -280,7 +285,7 @@ class Embeds
             return str_replace('--&gt;', '-->', $match[1]);
         }, $markdown);
         // icons first: their note and icon share a line
-        $markdown = preg_replace('/<!-- ' . self::NOTE . ': (\[fa[^\n]*?) -->:fa[srb] fa-[a-z0-9-]+ fa-fw:/', '$1', $markdown);
+        $markdown = preg_replace('/<!-- ' . self::NOTE . ': (\[fa[^\n]*?) -->:fa[srb] fa-[a-z0-9-]+ fa-fw(?: fa-[a-z0-9]+)?:/', '$1', $markdown);
         $markdown = preg_replace('/\n?(> )?<!-- ' . self::NOTE . ': (.*?) -->\n(?:> )?[^\n]*\n?(?(1)> )/', '$2', $markdown);
         // badges: the label form, then any other (spaces inside are left out)
         $markdown = preg_replace("/<span class='badge' data-grav='label'>(.*?)<\/span>/", '[badge label="$1"][/badge]', $markdown);
@@ -372,18 +377,36 @@ class Embeds
         // Font Awesome 4.7's own icons (as older converted sites have them): the same name
         $markdown = preg_replace('/!\[[^\]]*\]\(https:\/\/api\.iconify\.design\/fa\/([a-z0-9-]+)\.svg[^)\s]*\)/', '[fa="$1"][/fa] ', $markdown);
         $markdown = preg_replace_callback('/!\[[^\]]*\]\(https:\/\/api\.iconify\.design\/fa[67]-(solid|regular|brands)\/([a-z0-9-]+)\.svg[^)\s]*\)/', function ($match) {
-            $name = $match[2];
-            if ($match[1] === 'regular' && !str_ends_with($name, '-o')) {
-                $name .= '-o';
-            }
-            return '[fa="' . $name . '"][/fa] ';
+            return '[fa="' . self::gravIconName($match[2], $match[1] === 'regular') . '"][/fa] ';
         }, $markdown);
-        return preg_replace_callback('/:(fa[srb]) fa-([a-z0-9-]+)(?: fa-[a-z0-9-]+)*:/', function ($match) {
-            $name = $match[2];
-            if ($match[1] === 'far' && !str_ends_with($name, '-o')) {
-                $name .= '-o';
+        return preg_replace_callback('/:(fa[srb]) fa-([a-z0-9-]+)((?: fa-[a-z0-9-]+)*):/', function ($match) {
+            $name = self::gravIconName($match[2], $match[1] === 'far');
+            // a larger size (fa-lg, fa-2x … fa-10x) is kept, as the shortcode's extras: [fa="star" extras="2x"]
+            $extras = '';
+            if (preg_match('/ fa-(lg|[2-9]x|10x)\b/', $match[3], $size) === 1) {
+                $extras = ' extras="' . $size[1] . '"';
             }
-            return '[fa="' . $name . '"][/fa]';
+            return '[fa="' . $name . '"' . $extras . '][/fa]';
         }, $markdown);
+    }
+
+    // Font Awesome 6 names whose Font Awesome 4 name differs. Grav's themes show the regular (outline) style through
+    // Font Awesome's v4 names, so :far fa-circle-check: needs check-circle-o (circle-check-o doesn't exist)
+    private const FA4_NAMES = [
+        'circle-check' => 'check-circle',
+        'circle-question' => 'question-circle',
+        'circle-xmark' => 'times-circle',
+        'circle-user' => 'user-circle',
+        'circle-play' => 'play-circle',
+        'file-lines' => 'file-text',
+    ];
+
+    // An icon's name in Grav: the regular style is Font Awesome 4's name with -o ('circle-check' → 'check-circle-o')
+    private static function gravIconName(string $name, bool $regular): string
+    {
+        if (!$regular || str_ends_with($name, '-o')) {
+            return $name;
+        }
+        return (self::FA4_NAMES[$name] ?? $name) . '-o';
     }
 }
