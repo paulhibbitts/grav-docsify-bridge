@@ -630,8 +630,8 @@ class CourseDocsifyReader
         $unlisted = [];
         foreach (glob($this->dir . '/*.md') as $path) {
             $file = basename($path);
-            // module-05.md, week-5.md …
-            $isModulePage = preg_match('/^(module|week)-?[0-9]+\.md$/i', $file) === 1;
+            // module-05.md, week-5.md, a workshop's session-05.md …
+            $isModulePage = preg_match('/^(module|week|session)-?[0-9]+\.md$/i', $file) === 1;
             if ($isModulePage && !in_array($file, $moduleFiles, true) && !isset($this->navbar[$file])) {
                 $moduleFiles[] = $file;
                 $unlisted[] = $file;
@@ -652,8 +652,9 @@ class CourseDocsifyReader
         }
         $menuFiles = [];
         foreach ($this->navbar as $file => $label) {
-            // (modules.md is the Modules page itself, as the converter writes it, so it isn't a menu page)
-            if ($file !== 'contact.md' && $file !== 'modules.md' && !in_array($file, $moduleFiles, true)) {
+            // (modules.md is the Modules page itself, as the converter writes it, so it isn't a menu page, and a Home
+            // link, as the Docsify-This workshop template's navbar has, is the course's own home page)
+            if ($file !== 'contact.md' && $file !== 'modules.md' && $file !== 'home.md' && !in_array($file, $moduleFiles, true)) {
                 $menuFiles[] = $file;
             }
         }

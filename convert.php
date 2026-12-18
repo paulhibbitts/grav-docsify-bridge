@@ -145,8 +145,8 @@ function countFiles(string $dir, string $name): int
     return $count;
 }
 
-// A Docsify course (one course, laid out like the Docsify Open Course Starter Kit): its own sidebar lists module or
-// week pages (module-01.md, week-1), or its pages were converted from Open Course Space (with their notes, or
+// A Docsify course (one course, laid out like the Docsify Open Course Starter Kit): its own sidebar lists module,
+// week or workshop session pages (module-01.md, week-1, session-01), or its pages were converted from Open Course Space (with their notes, or
 // without them: its Modules page, modules.md)
 function isDocsifyCourse(string $docsifyFolder): bool
 {
@@ -154,7 +154,7 @@ function isDocsifyCourse(string $docsifyFolder): bool
         return true;
     }
     $sidebar = $docsifyFolder . '/_sidebar.md';
-    if (is_file($sidebar) && preg_match_all('/\]\((?:\.\/)?(?:module|week)-?[0-9]+(?:\.md)?\)/i', (string)file_get_contents($sidebar)) >= 2) {
+    if (is_file($sidebar) && preg_match_all('/\]\((?:\.\/)?(?:module|week|session)-?[0-9]+(?:\.md)?\)/i', (string)file_get_contents($sidebar)) >= 2) {
         return true;
     }
     foreach (glob($docsifyFolder . '/*.md') as $path) {
@@ -178,7 +178,7 @@ function isCourseSite(string $dir): bool
         }
         if ($name === '_sidebar.md') {
             // links such as (module-01.md), (./week-1) or (cpt363-1/module-01) – a folder before the name is fine
-            $moduleLinks = preg_match_all('/\]\((?:[^)\s\/]+\/)*(?:module|week)-?[0-9]+(?:\.md)?\)/i', (string)file_get_contents($file->getPathname()));
+            $moduleLinks = preg_match_all('/\]\((?:[^)\s\/]+\/)*(?:module|week|session)-?[0-9]+(?:\.md)?\)/i', (string)file_get_contents($file->getPathname()));
             if ($moduleLinks >= 2) {
                 return true;
             }
