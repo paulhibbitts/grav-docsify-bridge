@@ -955,7 +955,8 @@ class CourseDocsifyReader
         }
         if (isset($lines[$i]) && str_starts_with($lines[$i], '# ')) {
             $heading = trim(substr($lines[$i], 2));
-            if ($heading !== $label) {
+            // (a heading the sidebar's label ends with, as in "Session 3 · Publishing and Sharing", repeats the title)
+            if ($heading !== $label && !self::labelEndsWith($label, $heading)) {
                 $settings['description'] = $heading;
             }
             $i = $this->skipBlankLines($lines, $i + 1);
@@ -1035,6 +1036,13 @@ class CourseDocsifyReader
         return $page;
     }
 
+    // Whether a sidebar label ends with a page's heading after a · : or dash ("Session 3 · Publishing and Sharing" and
+    // "Publishing and Sharing")
+    private static function labelEndsWith(string $label, string $heading): bool
+    {
+        return preg_match('/\s[·:–—-]\s+' . preg_quote($heading, '/') . '$/u', $label) === 1;
+    }
+
     // The first plain paragraph in some lines: not a heading, image, list, quote, table, HTML or code; '' if none
     private static function firstParagraph(array $lines): string
     {
@@ -1052,7 +1060,10 @@ class CourseDocsifyReader
             }
             $paragraph[] = $line;
         }
-        return implode(' ', $paragraph);
+        // as plain text, since a card shows its description as it is: **bold**, `code` and [a link](…) → their words
+        $text = implode(' ', $paragraph);
+        $text = preg_replace('/!?\[([^\]]*)\]\([^)]*\)/', '$1', $text);
+        return trim(preg_replace('/\*\*|__|`/', '', $text));
     }
 
     // Each heading from ## to ##### one level down (## Handouts → ### Handouts), leaving code as it is. Sections that

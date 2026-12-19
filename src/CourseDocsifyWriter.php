@@ -294,6 +294,8 @@ class CourseDocsifyWriter
     {
         $plain = function (string $value): string {
             $value = preg_replace('/<!--.*?-->/s', '', $value);
+            // (a link counts as its words, as a description taken from the first paragraph has them)
+            $value = preg_replace('/!?\[([^\]]*)\]\([^)]*\)/', '$1', $value);
             $value = preg_replace('/[*_#>`]+/', '', $value);
             return mb_strtolower(trim(preg_replace('/\s+/', ' ', $value)));
         };
