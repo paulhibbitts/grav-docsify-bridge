@@ -618,6 +618,17 @@ class CourseDocsifyReader
     private function fromDocsify(): Site
     {
         $site = new Site();
+        // a Modules page (modules.md: Modules, or Units for a course of units) in the sidebar, as in the Starter Kits,
+        // or in the navbar, as Site Starter makes it, is the list of modules: it becomes Grav's own Modules page in
+        // the menu, with its name – not a module in that list. Without one, the list is named after the modules
+        // themselves (Weeks, Modules, Units …).
+        $modulesLabel = '';
+        if (isset($this->sidebar['modules']['modules.md'])) {
+            $modulesLabel = $this->sidebar['modules']['modules.md'];
+            unset($this->sidebar['modules']['modules.md']);
+        } elseif (isset($this->navbar['modules.md'])) {
+            $modulesLabel = $this->navbar['modules.md'];
+        }
         $moduleFiles = array_keys($this->sidebar['modules']);
         // a course whose sidebar lists only weeks (week-01.md …) gets a Weekly Units page, as in Open Course Space
         $isWeekly = count($this->sidebar['modules']) > 0;
@@ -664,7 +675,7 @@ class CourseDocsifyReader
         $this->newCourse($site);
         $this->course = '/' . Helpers::slugFromFolder($site->courseFolder);
         // every page's Grav address first, for the links between them
-        $this->addresses = ['home.md' => $this->course . '/home'];
+        $this->addresses = ['home.md' => $this->course . '/home', 'modules.md' => $this->course . '/' . $unitsSlug];
         foreach ($moduleFiles as $file) {
             $this->addresses[$file] = $this->course . '/' . $unitsSlug . '/' . basename($file, '.md');
         }
@@ -702,7 +713,17 @@ class CourseDocsifyReader
                 'hide_post_summary' => true, 'hide_post_date' => true, 'hide_post_taxonomy' => true, 'child_type' => 'item',
             ]);
         } else {
-            $site->modulesPage = $this->newPage('modules', '02.modules', 'module.md', ['title' => $this->modulesTitle(), 'published' => true]);
+            $settings = ['title' => $this->modulesTitle(), 'published' => true];
+            if ($modulesLabel !== '') {
+                // the course's own Modules page: its name, and its first paragraph ("Every module at a glance …") as the
+                // description shown above the cards
+                $settings['title'] = $modulesLabel;
+                $intro = self::firstParagraph(explode("\n", str_replace("\r\n", "\n", $this->readFile('modules.md'))));
+                if ($intro !== '') {
+                    $settings['description'] = $intro;
+                }
+            }
+            $site->modulesPage = $this->newPage('modules', '02.modules', 'module.md', $settings);
         }
         foreach ($moduleFiles as $index => $file) {
             $isListed = isset($this->sidebar['modules'][$file]);
