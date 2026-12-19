@@ -1147,6 +1147,9 @@ class DocsifyFirstReader
     // Images a page shows (![alt](file)), copied beside its Grav page, with the link changed to just the file name
     private function addImages(Page $page, string $markdown, string $docsifyFile): void
     {
+        // (code is left out, so an example such as `![…](photo.jpg)` isn't taken for an image)
+        $codeParts = [];
+        $markdown = Helpers::hideCode($markdown, $codeParts);
         preg_match_all('/!\[[^\]]*\]\(([^)\s"]+)/', $markdown, $found);
         foreach ($found[1] as $source) {
             if (str_contains($source, '://')) {

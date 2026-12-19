@@ -724,8 +724,13 @@ class CourseDocsifyReader
         }
 
         // the course sidebar: the Contact page's details, then the sidebar's link groups (such as the LMS links)
-        $contact = $this->readFile('contact.md');
-        $contact = trim(preg_replace('/^\s*# .*\n/', '', $contact, 1));
+        // (unless contact.md is itself one of the sidebar's pages, as a workshop's Keep Going page is: then it
+        // moves as that page only)
+        $contact = '';
+        if (!in_array('contact.md', $moduleFiles, true)) {
+            $contact = $this->readFile('contact.md');
+            $contact = trim(preg_replace('/^\s*# .*\n/', '', $contact, 1));
+        }
         $sidebarText = trim($contact . "\n\n" . $this->groupsText());
         if ($sidebarText !== '') {
             $site->courseSidebar = $this->sidebarPage($sidebarText, 'contact.md');
@@ -1103,7 +1108,7 @@ class CourseDocsifyReader
         $markdown = Links::mapToGrav($markdown, $this->addresses);
         $markdown = Links::buttonsToGrav($markdown, $this->addresses);
         $markdown = Links::newTabToGrav($markdown);
-        $markdown = Helpers::showCode($markdown, $codeParts);
+        // (images are looked for while code is still hidden, so an example such as `![…](photo.jpg)` stays as it is)
         preg_match_all('/!\[[^\]]*\]\(([^)\s"\'?]+)/', $markdown, $found);
         foreach (array_unique($found[1]) as $source) {
             if (str_contains($source, '://') || str_starts_with($source, '//')) {
@@ -1113,7 +1118,7 @@ class CourseDocsifyReader
                 $markdown = str_replace('](' . $source, '](' . basename($source), $markdown);
             }
         }
-        return $markdown;
+        return Helpers::showCode($markdown, $codeParts);
     }
 
     // Copies an image of the site beside the page; false (and a note) when it isn't in the site
