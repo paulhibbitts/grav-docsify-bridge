@@ -208,6 +208,44 @@ function findDocsifyFolder(string $dir): string
     return $docsifyFolder;
 }
 
+// A Docsify site's link colour, for the notes: from its custom.css (a Starter Kit's, or one Docsify-This loads),
+// else from link-color= in the Docsify-This link in its README, else the default blue of Docsify-This and the kits
+function findDocsifyColour(string $docsifyFolder): string
+{
+    foreach ([$docsifyFolder . '/assets/css/custom.css', $docsifyFolder . '/custom.css'] as $cssFile) {
+        if (!is_file($cssFile)) {
+            continue;
+        }
+        // leave out commented-out colours, such as a kit's sample colour schemes
+        $css = preg_replace('#/\*.*?\*/#s', '', file_get_contents($cssFile));
+        if (preg_match('/--link-color:\s*(#[0-9a-fA-F]{6})/', $css, $match)) {
+            return $match[1];
+        }
+    }
+    // a Docsify-This site's README is beside its pages; a Starter Kit's is one folder up from docs/
+    foreach ([$docsifyFolder . '/README.md', dirname($docsifyFolder) . '/README.md'] as $readme) {
+        if (is_file($readme) && preg_match('/[?&]link-color=([0-9a-fA-F]{6})/', file_get_contents($readme), $match)) {
+            return '#' . $match[1];
+        }
+    }
+    return '#0374B5';
+}
+
+// Whether any moved page links to its own repo's pages through Docsify-This (such as a workshop's "Present this
+// session" links) – a basePath with the repo's owner/name, or the YOUR-NAME/YOUR-REPO placeholders
+function hasOwnDocsifyThisLinks(string $dir, array $repo): bool
+{
+    $ownRepo = preg_quote($repo['owner'] . '/' . $repo['repo'], '#');
+    $pattern = '#docsify-this\.net/\?basePath=[^\s)"&]*/(' . $ownRepo . '|YOUR-NAME/YOUR-REPO)([/&\s)"]|$)#i';
+    $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS));
+    foreach ($files as $file) {
+        if ($file->getExtension() === 'md' && preg_match($pattern, file_get_contents($file->getPathname())) === 1) {
+            return true;
+        }
+    }
+    return false;
+}
+
 // Saves bridge-notes.txt: what was moved, anything to check, and any tips. $courses: the courses converted,
 // listed instead of guides – a course's modules, or each course of several
 function writeNotes(string $file, array $guides, array $warnings, array $tips = [], array $courses = [], array $publishSteps = []): void
@@ -663,6 +701,15 @@ if ($repo !== null && $course === null) {
     if (!$single) {
         array_unshift($tips, 'to show your site\'s name at the top of pages without a sidebar (and on phones), add this as the first line of '
             . 'each _navbar.md: - [Your Site Name](home.md ":class=site-title")');
+    }
+}
+// a Docsify site's colour and its Docsify-This links, for guides and courses moved to Grav
+if ($direction === 'grav') {
+    $tips[] = 'to match your Docsify site\'s colour, set Accent Color to ' . findDocsifyColour($docsifyFolder)
+        . ' in Themes → My Theme';
+    if (hasOwnDocsifyThisLinks($work . '/out/pages', $repo)) {
+        $tips[] = 'links to Docsify-This (such as "Present this session") show the pages in your repo, not your Grav site – '
+            . 'so edits made in Grav show there once the repo is updated';
     }
 }
 if ($course !== null && count($courses) === 0) {
