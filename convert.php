@@ -1,6 +1,6 @@
 <?php
-// Converts guides and sends back a zip: a Docsify guide site in a GitHub or Codeberg repo becomes Open Publishing Space pages,
-// and an uploaded zip of Open Publishing Space pages becomes Docsify pages.
+// Converts guides and courses and sends back a zip: a Docsify site (in a GitHub or Codeberg repo, or an uploaded zip)
+// becomes Grav pages, and an uploaded zip of Grav pages becomes Docsify pages.
 // Errors come back as plain text (with an error status), which the upload page shows.
 require_once __DIR__ . '/vendor/autoload.php';
 
@@ -81,8 +81,12 @@ function unzipPages(string $zipFile, string $into): void
         $isFolder = str_ends_with($name, '/');
         $isUnsafe = str_contains($name, '..') || str_starts_with($name, '/');
         $isMacExtra = str_contains($name, '__MACOSX');
-        // Markdown pages, their images, and a Starter Kit's index.html (only read for the site's name)
+        // Markdown pages, their images, a Starter Kit's index.html (only read for the site's name) and a Docsify
+        // site's custom.css (only read for its colour)
         $isNeeded = str_ends_with(strtolower($name), '.md') || Helpers::isImage($name) || basename($name) === 'index.html';
+        if (basename($name) === 'custom.css') {
+            $isNeeded = true;
+        }
         if ($isFolder || $isUnsafe || $isMacExtra || !$isNeeded) {
             continue;
         }
@@ -233,10 +237,14 @@ function findDocsifyColour(string $docsifyFolder): string
 
 // Whether any moved page links to its own repo's pages through Docsify-This (such as a workshop's "Present this
 // session" links) – a basePath with the repo's owner/name, or the YOUR-NAME/YOUR-REPO placeholders
-function hasOwnDocsifyThisLinks(string $dir, array $repo): bool
+function hasOwnDocsifyThisLinks(string $dir, ?array $repo): bool
 {
-    $ownRepo = preg_quote($repo['owner'] . '/' . $repo['repo'], '#');
-    $pattern = '#docsify-this\.net/\?basePath=[^\s)"&]*/(' . $ownRepo . '|YOUR-NAME/YOUR-REPO)([/&\s)"]|$)#i';
+    // an uploaded zip has no repo address, so only the placeholders are looked for
+    $ownRepo = 'YOUR-NAME/YOUR-REPO';
+    if ($repo !== null) {
+        $ownRepo = preg_quote($repo['owner'] . '/' . $repo['repo'], '#') . '|YOUR-NAME/YOUR-REPO';
+    }
+    $pattern = '#docsify-this\.net/\?basePath=[^\s)"&]*/(' . $ownRepo . ')([/&\s)"]|$)#i';
     $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS));
     foreach ($files as $file) {
         if ($file->getExtension() === 'md' && preg_match($pattern, file_get_contents($file->getPathname())) === 1) {
@@ -497,14 +505,14 @@ if (!$hasFile) {
         fail('The file is larger than the 200 MB limit.');
     }
     if (strtolower(pathinfo($upload['name'], PATHINFO_EXTENSION)) !== 'zip') {
-        fail('Please upload a .zip file of your site\'s user/pages folder.');
+        fail('Please upload a .zip file.');
     }
     // the file's type is checked from its content, not just its name
     if (function_exists('finfo_open')) {
         $fileInfo = new finfo(FILEINFO_MIME_TYPE);
         $type = $fileInfo->file($upload['tmp_name']);
         if ($type !== 'application/zip' && $type !== 'application/x-zip-compressed') {
-            fail('That file isn\'t a zip file. Zip your site\'s pages folder and upload the zip.');
+            fail('That file isn\'t a zip file.');
         }
     }
 }
@@ -548,8 +556,19 @@ if ($repo !== null) {
 }
 
 // ---- the conversion ----
-// A repo address is a Docsify guide site or course, converted to Grav; an uploaded zip is Grav pages (Open Publishing
-// Space guides or an Open Course Space course), converted to Docsify.
+// A repo address is a Docsify guide site or course, converted to Grav. An uploaded zip is Grav pages (Open Publishing
+// Space guides or an Open Course Space course), converted to Docsify – or a Docsify site (such as a Docsify Site
+// Starter download), converted to Grav like a repo.
+$fromDocsify = $repo !== null;
+$hasGravPages = findPagesFolder($searchFolder) !== '' || findCourseFolder($searchFolder) !== '';
+if ($repo === null && !$hasGravPages && findDocsifyFolder($searchFolder) !== '') {
+    $fromDocsify = true;
+}
+// for messages: where the Docsify site came from
+$source = 'that repo';
+if ($repo === null) {
+    $source = 'that zip';
+}
 
 $course = null;
 // a whole Open Course Space site (its Courses page and courses), and the courses converted, each a Site
@@ -558,7 +577,7 @@ $courses = [];
 // tips for bridge-notes.txt
 $tips = [];
 
-if ($repo !== null) {
+if ($fromDocsify) {
     $docsifyFolder = findDocsifyFolder($searchFolder);
     if ($docsifyFolder === '') {
         if (findPagesFolder($searchFolder) !== '') {
@@ -572,7 +591,7 @@ if ($repo !== null) {
         $courseSite = new CourseSite();
         $courseSite->toGrav($docsifyFolder, $work . '/out/pages');
         if (count($courseSite->courses) === 0) {
-            fail('No courses were found in that Docsify site\'s folders.');
+            fail('No courses were found in the Docsify site\'s folders.');
         }
         $courses = $courseSite->courses;
         $course = $courses[0];
@@ -646,14 +665,14 @@ if ($repo !== null) {
     }
 }
 
-if ($repo !== null && $course === null) {
+if ($fromDocsify && $course === null) {
     if (isCourseSite($docsifyFolder)) {
-        fail('That repo has courses in folders, like the Docsify Open MultiCourse Starter Kit. This bridge works with one course, or with guides.');
+        fail(ucfirst($source) . ' has courses in folders, like the Docsify Open MultiCourse Starter Kit. This bridge works with one course, or with guides.');
     }
     $reader = new DocsifyReader();
     $site = $reader->read($docsifyFolder);
     if (count($site->guides) === 0) {
-        fail('No guides or course were found in that Docsify site. This bridge works with guide sites and courses: a home.md, and a _sidebar.md listing their pages. Single pages, blogs and sites of topic pages aren\'t moved.');
+        fail('No guides or course were found in the Docsify site in ' . $source . '. This bridge works with guide sites and courses: a home.md, and a _sidebar.md listing their pages. Single pages, blogs and sites of topic pages aren\'t moved.');
     }
     // a pages folder, for the Grav site's user folder
     (new GravWriter())->write($site, $work . '/out/pages');
@@ -677,10 +696,7 @@ if ($repo !== null && $course === null) {
 } elseif ($course === null) {
     $pagesFolder = findPagesFolder($searchFolder);
     if ($pagesFolder === '') {
-        if (findDocsifyFolder($searchFolder) !== '') {
-            fail('That zip has a Docsify site, not Grav pages. To move it to Grav, enter its GitHub or Codeberg repo address under "Docsify to Grav".');
-        }
-        fail('No Open Publishing Space guides or Open Course Space course were found in that zip. Zip your site\'s user/pages folder for guides (each guide is a folder with a section-list.md or guide.md page), or a course\'s own folder (with its course.md)');
+        fail('No Grav pages or Docsify site were found in that zip. For Grav to Docsify, zip your site\'s user/pages folder (or a course\'s own folder, with its course.md). For Docsify to Grav, zip the Docsify site (with its home.md and _sidebar.md).');
     }
     $direction = 'docsify';
     $reader = new GravReader();
