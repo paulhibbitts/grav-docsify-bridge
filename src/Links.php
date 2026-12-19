@@ -290,17 +290,23 @@ class Links
 
     // ---- opening links in a new tab ----
 
-    // Grav: [text](https://example.org/?target=_blank#part) → Docsify: [text](https://example.org/#part ':target=_blank')
+    // Grav: [text](https://example.org/?target=_blank#part) → Docsify: [text](https://example.org/#part ':target=_blank'),
+    // and an address with its own settings: [text](https://example.org/?a=1&target=_blank#part)
     public static function newTabToDocsify(string $markdown): string
     {
-        return preg_replace('/\]\(([^)\s?]+)\?target=_blank(#[^)\s]*)?\)/', '](\1\2 \':target=_blank\')', $markdown);
+        return preg_replace('/\]\(([^)\s]+?)[?&]target=_blank(#[^)\s]*)?\)/', '](\1\2 \':target=_blank\')', $markdown);
     }
 
-    // Docsify: [text](https://example.org/#part ':target=_blank') → Grav: [text](https://example.org/?target=_blank#part)
+    // Docsify: [text](https://example.org/#part ':target=_blank') → Grav: [text](https://example.org/?target=_blank#part),
+    // joined with & to an address that has its own settings (such as a Docsify-This link), so they stay as they are
     public static function newTabToGrav(string $markdown): string
     {
         // the link's address, and any #part of it, then the option in single or double quotes
-        return preg_replace('/\]\(([^)\s#]+)(#[^)\s]*)? [\'"]:target=_blank[\'"]\)/', '](\1?target=_blank\2)', $markdown);
+        return preg_replace_callback('/\]\(([^)\s#]+)(#[^)\s]*)? [\'"]:target=_blank[\'"]\)/', function ($match) {
+            $joiner = strpos($match[1], '?') === false ? '?' : '&';
+            $part = isset($match[2]) ? $match[2] : '';
+            return '](' . $match[1] . $joiner . 'target=_blank' . $part . ')';
+        }, $markdown);
     }
 
     // Docsify's image and link options → Grav's: ![alt](photo.jpg ':no-zoom :class=wide') → ![alt](photo.jpg?classes=wide),
