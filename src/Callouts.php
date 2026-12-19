@@ -78,6 +78,8 @@ class Callouts
         // accordion sections next to each other ([details … class="accordion"]) also get the Starter Kits' accordion
         // box around them; the hidden notes take it off again on the way back
         $markdown = self::wrapAccordions($markdown);
+        // the theme's own accordion ([div class="accordion"] around the sections) → Docsify's accordion box
+        $markdown = preg_replace('/\[div class="accordion"\]\n?(.*?)\n?\[\/div\]/s', self::DIV_ACCORDION_START . '$1' . self::DIV_ACCORDION_END, $markdown);
         $markdown = preg_replace_callback('/\[details((?: [^\]]*)?)\]/', [self::class, 'detailsToHtml'], $markdown);
         $markdown = str_replace('[/details]', "\n</details><!-- grav: [/details] -->", $markdown);
 
@@ -171,6 +173,9 @@ class Callouts
     // the accordion box, with hidden notes so it comes off again exactly on the way back to Grav
     private const ACCORDION_START = "<div class=\"accordion\"><!-- grav: accordion -->\n\n";
     private const ACCORDION_END = "\n\n</div><!-- grav: /accordion -->";
+    // the same box for the theme's own accordion, with notes that bring back [div class="accordion"]
+    private const DIV_ACCORDION_START = "<div class=\"accordion\"><!-- grav: [div class=\"accordion\"] -->\n\n";
+    private const DIV_ACCORDION_END = "\n\n</div><!-- grav: [/div] -->";
 
     // [details summary="Text version"] → <details><summary>Text version</summary>, followed by a blank line so
     // Docsify reads the text inside as Markdown
@@ -234,10 +239,10 @@ class Callouts
     // ---- Docsify → Grav ----
 
     // A <details> section written in Docsify becomes the [details] shortcode: Grav shows Markdown inside HTML as
-    // plain text, all in one block, but it reads Markdown inside a shortcode. Sections in a Docsify-This accordion
-    // (<div class="accordion"> around them) get class="accordion", which the theme shows as accordion rows; the
-    // div itself isn't needed in Grav.
+    // plain text, but it reads Markdown inside a shortcode.
     // Example: <details><summary>Usability</summary> … </details> → [details summary="Usability"] … [/details]
+    // A Docsify-This accordion (<div class="accordion"> around the sections) becomes the theme's own accordion:
+    // [div class="accordion"] around [details … class="accordion-section"] sections.
     private static function detailsToShortcode(string $markdown): string
     {
         $markdown = preg_replace_callback('/^<div class="accordion">[ \t]*\n(.*?)\n<\/div>[ \t]*$/ms', function ($match) {
@@ -246,7 +251,8 @@ class Callouts
             if (preg_match('/^\s*<details>/', $inside) !== 1 || preg_match('/<div/', $inside) === 1) {
                 return $match[0];
             }
-            return self::detailsSections($inside, ' class="accordion"');
+            $sections = trim(self::detailsSections($inside, ' class="accordion-section"'));
+            return "[div class=\"accordion\"]\n" . $sections . "\n[/div]";
         }, $markdown);
         return self::detailsSections($markdown, '');
     }
@@ -292,6 +298,8 @@ class Callouts
         $markdown = preg_replace('/<!-- grav: \[details((?: [^\]]*)?)\] --><details><summary>[^<]*<\/summary>\n/', '[details$1]', $markdown);
         $markdown = str_replace("\n</details><!-- grav: [/details] -->", '[/details]', $markdown);
         $markdown = str_replace([self::ACCORDION_START, self::ACCORDION_END], '', $markdown);
+        $markdown = str_replace(self::DIV_ACCORDION_START, "[div class=\"accordion\"]\n", $markdown);
+        $markdown = str_replace(self::DIV_ACCORDION_END, "\n[/div]", $markdown);
         $markdown = self::detailsToShortcode($markdown);
         $markdown = self::letterBarToTopics($markdown);
         $layoutNames = implode('|', self::LAYOUT_SHORTCODES);
