@@ -303,6 +303,23 @@ class Helpers
         return implode("\n", $quoted);
     }
 
+    // A Starter Kit's "Use this Template on GitHub" button: a <form> that opens the repo's /generate page
+    private const TEMPLATE_BUTTON = '<form action="[^"]*\/generate"[^>]*>.*?<\/form>';
+
+    public static function hasTemplateButton(string $markdown): bool
+    {
+        return preg_match('/' . self::TEMPLATE_BUTTON . '/s', $markdown) === 1;
+    }
+
+    // The button copies the Docsify repo, so Grav pages leave it out
+    public static function withoutTemplateButton(string $markdown): string
+    {
+        // the button with an "or …" line just after it ("or create your own with Docsify Site Starter →")
+        $markdown = preg_replace('/' . self::TEMPLATE_BUTTON . '\s*\nor [^\n]*/s', '', $markdown);
+        // a button on its own
+        return preg_replace('/' . self::TEMPLATE_BUTTON . '/s', '', $markdown);
+    }
+
     // Code is shown as it is, so shortcodes and links inside it (such as `[example]…[/example]`) must not be
     // converted: code blocks and `code` are swapped for placeholders, and put back by showCode() afterwards
     public static function hideCode(string $markdown, array &$codeParts): string

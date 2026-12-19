@@ -592,6 +592,10 @@ if ($repo !== null) {
         if ($course->coursePage !== null && $course->coursePage->title() === 'My Course') {
             $tips[] = 'to give the course its own name, set Course Title on the course\'s Course tab in Admin, and rename its folder';
         }
+        // a Docsify course has no card description or instructor to move
+        if ($course->coursePage !== null && $course->coursePage->setting('description') === '') {
+            $tips[] = 'for the course\'s card on the Courses page, set Course Card Description and Instructor(s) on its Course tab in Admin';
+        }
     }
 } elseif (findCourseFolder($searchFolder) !== '') {
     // an Open Course Space course: a Docsify course, laid out like the Docsify Open Course Starter Kit

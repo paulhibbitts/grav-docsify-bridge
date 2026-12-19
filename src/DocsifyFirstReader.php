@@ -111,7 +111,11 @@ class DocsifyFirstReader
             // Docsify's cover page and footer have no place in a Grav guide (its theme has its own footer)
             $docsifyOnly = ['_coverpage.md' => 'Docsify\'s cover page', '_footer.md' => 'Docsify\'s footer'];
             if (isset($docsifyOnly[basename($path)])) {
-                $this->notes[] = $path . ' (' . $docsifyOnly[basename($path)] . ') isn\'t used in Grav, so it wasn\'t moved';
+                $note = $path . ' (' . $docsifyOnly[basename($path)] . ') isn\'t used in Grav, so it wasn\'t moved';
+                if (basename($path) === '_footer.md' && self::licenceLine($item->getPathname()) !== '') {
+                    $note = $path . ' (Docsify\'s footer) isn\'t used in Grav – its licence line is shown as the guide\'s attribution';
+                }
+                $this->notes[] = $note;
             }
             if ($isMarkdown && !$isDocsifyFile && $path !== 'README.md' && !in_array($path, $this->filesRead, true)) {
                 $unconverted[] = $path;
@@ -262,6 +266,12 @@ class DocsifyFirstReader
             $label = 'Section';
         }
 
+        // no attribution on the guide home: use the licence line in Docsify's footer, if any
+        if ($home['attribution_text'] === '') {
+            $home['attribution_text'] = self::licenceLine($this->dir . '/' . $base . '_footer.md');
+        }
+        // the theme shows the attribution as HTML: [text](link) → <a href="link">text</a>
+        $home['attribution_text'] = preg_replace('/\[([^\]]+)\]\(([^)\s]+)\)/', '<a href="$2">$1</a>', $home['attribution_text']);
         $guide->meta = $this->guideSettings($home, $card, $label);
         if (isset($home['cover']['file'])) {
             // a small cover on the guide home, beside the home page
@@ -429,6 +439,29 @@ class DocsifyFirstReader
             $settings['navbar_bg_color'] = $color;
         }
         return $settings;
+    }
+
+    // The first line of a file that says "licensed", or '' if there's none
+    // (such as "This work by Your Name is licensed under [CC BY 4.0](…)" in a Starter Kit's _footer.md)
+    private static function licenceLine(string $file): string
+    {
+        if (!is_file($file)) {
+            return '';
+        }
+        foreach (explode("\n", file_get_contents($file)) as $line) {
+            if (stripos($line, 'licensed') !== false) {
+                return trim($line);
+            }
+        }
+        return '';
+    }
+
+    // Adds a note for bridge-notes.txt, once
+    private function addNote(string $note): void
+    {
+        if (!in_array($note, $this->notes, true)) {
+            $this->notes[] = $note;
+        }
     }
 
     // The Creative Commons licence linked in the attribution line ('… licensed under <a href="…">CC BY 4.0</a>'),
@@ -1177,6 +1210,10 @@ class DocsifyFirstReader
     {
         $codeParts = [];
         $markdown = Helpers::hideCode($markdown, $codeParts);
+        if (Helpers::hasTemplateButton($markdown)) {
+            $this->addNote('a page\'s "Use this Template on GitHub" button (for the Docsify repo) wasn\'t moved');
+            $markdown = Helpers::withoutTemplateButton($markdown);
+        }
         $markdown = Callouts::toGrav($markdown, $this->glossaryTerms);
         $markdown = Embeds::toGrav($markdown);
         $markdown = Embeds::iconsToGrav($markdown);

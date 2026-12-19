@@ -1130,6 +1130,10 @@ class CourseDocsifyReader
     {
         $codeParts = [];
         $markdown = Helpers::hideCode($markdown, $codeParts);
+        if (Helpers::hasTemplateButton($markdown)) {
+            $this->addNote('a page\'s "Use this Template on GitHub" button (for the Docsify repo) wasn\'t moved');
+            $markdown = Helpers::withoutTemplateButton($markdown);
+        }
         $markdown = Callouts::toGrav($markdown);
         $markdown = Embeds::toGrav($markdown);
         $markdown = Embeds::iconsToGrav($markdown);
