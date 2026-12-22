@@ -606,6 +606,28 @@ if (!str_contains((string)@file_get_contents("$work/jumpstart-workshop-back/home
 }
 $failed += report('A Jumpstart workshop\'s menu is named Sessions, and its icons show in Grav at their size', $differences);
 
+// Files saved with Windows line endings convert the same: sites that came from Grav (with their hidden notes), and
+// sites made in Docsify
+$sites = [
+    'guides-docsify' => ['docsify2grav', "$work/guides-docsify"],
+    'site-docsify' => ['courses2grav', "$work/site-docsify"],
+    'docsify-course' => ['course2grav', "$samples/docsify-course"],
+    'docsify-courses-site' => ['courses2grav', "$samples/docsify-courses-site"],
+    'jumpstart-guide' => ['docsify2grav', "$samples/jumpstart-guide"],
+    'jumpstart-workshop' => ['course2grav', "$samples/jumpstart-workshop"],
+];
+$differences = [];
+foreach ($sites as $name => $site) {
+    copyFolder($site[1], "$work/windows-$name");
+    useWindowsLineEndings("$work/windows-$name");
+    convert($site[0], $site[1], "$work/usual-$name-grav");
+    convert($site[0], "$work/windows-$name", "$work/windows-$name-grav");
+    foreach (sameFiles("$work/usual-$name-grav", "$work/windows-$name-grav") as $difference) {
+        $differences[] = "$name: $difference";
+    }
+}
+$failed += report('Windows line endings convert the same', $differences);
+
 removeFolder($work);
 if ($failed === 0) {
     echo "\nAll checks passed.\n";
@@ -615,6 +637,17 @@ echo "\n$failed check(s) failed.\n";
 exit(1);
 
 // ---- helpers ----
+
+// Changes a folder's Markdown files to Windows line endings
+function useWindowsLineEndings(string $folder): void
+{
+    foreach (filesIn($folder) as $file) {
+        if (str_ends_with($file, '.md')) {
+            $text = str_replace("\r\n", "\n", (string)file_get_contents("$folder/$file"));
+            file_put_contents("$folder/$file", str_replace("\n", "\r\n", $text));
+        }
+    }
+}
 
 // Turns on a page's Published setting (published: false → published: true)
 function switchOn(string $file): void

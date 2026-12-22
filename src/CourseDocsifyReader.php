@@ -301,7 +301,7 @@ class CourseDocsifyReader
             return $kitName;
         }
         $readme = $this->dir . '/README.md';
-        if (is_file($readme) && preg_match('/^# (.+)$/m', (string)file_get_contents($readme), $found) === 1) {
+        if (is_file($readme) && preg_match('/^# (.+)$/m', Helpers::readText($readme), $found) === 1) {
             return trim($found[1]);
         }
         return self::NEW_COURSE_TITLE;
@@ -718,7 +718,7 @@ class CourseDocsifyReader
                 // the course's own Modules page: its name, and its first paragraph ("Every module at a glance …") as the
                 // description shown above the cards
                 $settings['title'] = $modulesLabel;
-                $intro = self::firstParagraph(explode("\n", str_replace("\r\n", "\n", $this->readFile('modules.md'))));
+                $intro = self::firstParagraph(explode("\n", $this->readFile('modules.md')));
                 if ($intro !== '') {
                     $settings['description'] = $intro;
                 }
@@ -775,7 +775,7 @@ class CourseDocsifyReader
     {
         foreach ($moduleFiles as $file) {
             // a banner in the first few lines: ![Alt text](images/photo.jpg ':class=banner-image')
-            $top = implode("\n", array_slice(explode("\n", (string)@file_get_contents($this->dir . '/' . $file)), 0, 6));
+            $top = implode("\n", array_slice(explode("\n", Helpers::readText($this->dir . '/' . $file)), 0, 6));
             if (preg_match('/^!\[[^\]]*\]\(([^)\s]+)\s+[\'"][^\'"]*:class=banner-image/m', $top, $found) !== 1) {
                 continue;
             }
@@ -944,7 +944,7 @@ class CourseDocsifyReader
         $slug = basename($file, '.md');
         $label = Helpers::valueOr($this->sidebar['modules'], $file, Helpers::titleFromSlug($slug));
         $settings = ['title' => $label];
-        $lines = explode("\n", str_replace("\r\n", "\n", $this->readFile($file)));
+        $lines = explode("\n", $this->readFile($file));
         $i = $this->skipBlankLines($lines, 0);
         $headerImage = null;
         // a week starts with its # heading (Week 4 (May 30 - Jun 5)), then its banner – and so may a module (# Module 4,
@@ -1105,7 +1105,7 @@ class CourseDocsifyReader
     {
         $label = $this->navbar[$file];
         $settings = ['title' => $label];
-        $text = trim(str_replace("\r\n", "\n", $this->readFile($file)));
+        $text = trim($this->readFile($file));
         if (preg_match('/^# (.+)\n?/', $text, $found) === 1) {
             if (trim($found[1]) !== $label) {
                 $settings = ['title' => trim($found[1]), 'menu' => $label];
@@ -1337,7 +1337,7 @@ class CourseDocsifyReader
         if (!is_file($path)) {
             return '';
         }
-        $text = (string)file_get_contents($path);
+        $text = Helpers::readText($path);
         if ($this->top !== '') {
             // links to the course's own pages, which are flat files: (/cpt363-basic/module-01.md) → (module-01.md).
             // A longer path, such as a kept link to a page's Markdown version, stays as it is.
@@ -1352,7 +1352,7 @@ class CourseDocsifyReader
     // made). Its text goes back with any edits made in Docsify.
     public static function readCoursesPage(string $dir): ?Page
     {
-        $note = Helpers::readGravNote((string)@file_get_contents(rtrim($dir, '/') . '/home.md'));
+        $note = Helpers::readGravNote(Helpers::readText(rtrim($dir, '/') . '/home.md'));
         if ($note === null || basename($note['where']['file']) !== 'course-list.md') {
             return null;
         }

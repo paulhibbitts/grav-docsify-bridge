@@ -142,6 +142,16 @@ class Helpers
         return $named ? $title . ' Overview' : 'Overview';
     }
 
+    // A file's text ('' if there's no such file), with Windows line endings made the usual ones, so the patterns that
+    // look for the end of a line work the same for both
+    public static function readText(string $path): string
+    {
+        if (!is_file($path)) {
+            return '';
+        }
+        return str_replace("\r\n", "\n", (string)file_get_contents($path));
+    }
+
     // Reads a hidden note back. Returns null when the text doesn't start with one, otherwise
     // ['where' => what the first line holds, 'yaml' => the front matter, 'rest' => the rest of the page]
     public static function readGravNote(string $text): ?array

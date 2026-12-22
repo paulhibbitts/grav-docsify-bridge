@@ -141,7 +141,7 @@ class DocsifyFirstReader
 
         $sidebarText = '';
         if (is_file($this->dir . '/' . $base . '_sidebar.md')) {
-            $sidebarText = file_get_contents($this->dir . '/' . $base . '_sidebar.md');
+            $sidebarText = Helpers::readText($this->dir . '/' . $base . '_sidebar.md');
         }
         foreach ($this->parseSidebar($sidebarText) as $entry) {
             $sectionAddress = $guideAddress . '/' . $this->sectionSlug($entry);
@@ -156,7 +156,7 @@ class DocsifyFirstReader
         if (!is_file($this->dir . '/' . $navbarFile)) {
             return;
         }
-        foreach ($this->links(file_get_contents($this->dir . '/' . $navbarFile)) as $link) {
+        foreach ($this->links(Helpers::readText($this->dir . '/' . $navbarFile)) as $link) {
             $file = $link['target'];
             $isGuidePage = $base === '' || str_starts_with($file, $base);
             if ($isGuidePage && !isset($this->gravAddresses[$file])) {
@@ -186,7 +186,7 @@ class DocsifyFirstReader
                 continue;
             }
             $sidebarFile = $this->dir . '/' . $name . '/_sidebar.md';
-            if (!$isHidden && is_dir($this->dir . '/' . $name) && is_file($sidebarFile) && count($this->links(file_get_contents($sidebarFile))) > 0) {
+            if (!$isHidden && is_dir($this->dir . '/' . $name) && is_file($sidebarFile) && count($this->links(Helpers::readText($sidebarFile))) > 0) {
                 $folders[] = $name;
             }
         }
@@ -448,7 +448,7 @@ class DocsifyFirstReader
         if (!is_file($file)) {
             return '';
         }
-        foreach (explode("\n", file_get_contents($file)) as $line) {
+        foreach (explode("\n", Helpers::readText($file)) as $line) {
             if (stripos($line, 'licensed') !== false) {
                 return trim($line);
             }
@@ -594,7 +594,7 @@ class DocsifyFirstReader
         $navbarFile = $this->single ? '_navbar.md' : $base . '_navbar.md';
         $links = [];
         if (is_file($this->dir . '/' . $navbarFile)) {
-            $links = $this->links((string)file_get_contents($this->dir . '/' . $navbarFile));
+            $links = $this->links(Helpers::readText($this->dir . '/' . $navbarFile));
         }
         if ($glossaryLink !== []) {
             $links[] = $glossaryLink;
@@ -611,7 +611,7 @@ class DocsifyFirstReader
             if (!is_file($file)) {
                 continue;
             }
-            $glossary = Glossary::listToEntries((string)file_get_contents($file));
+            $glossary = Glossary::listToEntries(Helpers::readText($file));
             if (count($glossary['entries']) > 0) {
                 return Glossary::termsByDefinition($glossary['entries']);
             }
@@ -790,7 +790,7 @@ class DocsifyFirstReader
             }
             $cards[] = '<div class="card">';
             // the list doesn't show the section's label ("Section 1"), so it's read from the section's own page
-            $pageText = str_replace("\r\n", "\n", $this->readFile($file));
+            $pageText = $this->readFile($file);
             if (preg_match('/^# .+\n+((?:Section|Chapter|Part) \d+)\n/', $pageText, $label) === 1) {
                 $cards[] = $label[1];
             }
@@ -1334,7 +1334,7 @@ class DocsifyFirstReader
     {
         foreach ($guideFolders as $folder) {
             $navbarFile = $this->dir . '/' . $folder . '/_navbar.md';
-            if (is_file($navbarFile) && preg_match('/\[([^\]]+)\]\([^)]*:class=site-title[^)]*\)/', file_get_contents($navbarFile), $found) === 1) {
+            if (is_file($navbarFile) && preg_match('/\[([^\]]+)\]\([^)]*:class=site-title[^)]*\)/', Helpers::readText($navbarFile), $found) === 1) {
                 $this->siteName = $found[1];
                 return;
             }
@@ -1347,7 +1347,7 @@ class DocsifyFirstReader
     {
         foreach ($guideFolders as $folder) {
             $navbarFile = $this->dir . '/' . $folder . '/_navbar.md';
-            if (is_file($navbarFile) && preg_match('/^\s*[-*] \[([^\]]+)\]\((?:\.\.\/|\/)?home\.md\)\s*$/m', file_get_contents($navbarFile), $found) === 1) {
+            if (is_file($navbarFile) && preg_match('/^\s*[-*] \[([^\]]+)\]\((?:\.\.\/|\/)?home\.md\)\s*$/m', Helpers::readText($navbarFile), $found) === 1) {
                 return $found[1];
             }
         }
@@ -1451,7 +1451,7 @@ class DocsifyFirstReader
             $this->notes[] = $path . ' wasn\'t found';
             return '';
         }
-        return file_get_contents($full);
+        return Helpers::readText($full);
     }
 
     private function yaml(array $settings): string

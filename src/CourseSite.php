@@ -125,7 +125,7 @@ class CourseSite
     // Each card's folder, title and description (its first paragraph of plain text)
     private static function courseCards(string $docsifyDir): array
     {
-        $text = (string)@file_get_contents($docsifyDir . '/home.md');
+        $text = Helpers::readText($docsifyDir . '/home.md');
         $cards = [];
         foreach (preg_split('/<div class="card(?:-rounded)?">/', $text) as $index => $block) {
             if ($index === 0) {
@@ -167,7 +167,7 @@ class CourseSite
     // sidebar (Open Course Space draws the cards and has no sidebar there)
     private static function coursesPageFromDocsify(string $docsifyDir): Page
     {
-        $text = str_replace("\r\n", "\n", (string)file_get_contents($docsifyDir . '/home.md'));
+        $text = Helpers::readText($docsifyDir . '/home.md');
         $title = 'Courses';
         if (preg_match('/^# (.+)$/m', $text, $found) === 1) {
             $title = trim($found[1]);
@@ -191,14 +191,14 @@ class CourseSite
     // A course folder this converter made: its home page's note keeps the course's settings
     private static function isCourseFolder(string $folder): bool
     {
-        $note = Helpers::readGravNote((string)@file_get_contents($folder . '/home.md'));
+        $note = Helpers::readGravNote(Helpers::readText($folder . '/home.md'));
         return $note !== null && isset($note['where']['course']);
     }
 
     private static function readCoursesPage(string $pagesDir, string $name): Page
     {
         $page = new Page('courses', $name, 'course-list.md');
-        $text = (string)file_get_contents($pagesDir . '/' . $name . '/course-list.md');
+        $text = Helpers::readText($pagesDir . '/' . $name . '/course-list.md');
         if (preg_match('/^---\n(.*?)\n---\n(.*)$/s', $text, $found) === 1) {
             $page->yaml = $found[1];
             $settings = \Symfony\Component\Yaml\Yaml::parse($found[1]);

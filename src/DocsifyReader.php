@@ -22,7 +22,7 @@ class DocsifyReader
         // every Docsify page that has a hidden note
         $notedPages = [];
         foreach ($this->markdownFiles() as $path) {
-            $note = Helpers::readGravNote(file_get_contents($path));
+            $note = Helpers::readGravNote(Helpers::readText($path));
             if ($note !== null) {
                 $note['path'] = $path;
                 $notedPages[] = $note;
