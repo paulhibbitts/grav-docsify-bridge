@@ -1222,6 +1222,8 @@ class DocsifyFirstReader
         $markdown = Embeds::emailLinksToGrav($markdown);
         $markdown = $this->imageGridsToImages($markdown);
         $markdown = Links::imageOptionsToGrav($markdown);
+        // a link to a heading may be written GitHub's way: page.md#heading is the same as page.md?id=heading
+        $markdown = preg_replace('/(\]\([A-Za-z0-9._\/-]+\.md)#/', '$1?id=', $markdown);
         // links to pages whose Grav address is known (from the sidebars); any others are worked out from their path
         $markdown = preg_replace_callback('/\]\(([A-Za-z0-9._\/-]+\.md)(\?id=[^)\s]*)?( "[^"]*"| \'[^\']*\')?\)/', [$this, 'linkToGravAddress'], $markdown);
         $singleGuide = '';
@@ -1272,6 +1274,8 @@ class DocsifyFirstReader
         $hidesSidebar = preg_match('/^<style>aside\.sidebar.*<\/style>\s*$/m', $text) === 1;
         // the comment above it, also in its longer form for a Guides page ("…, and shows the line below the title as a subtitle …")
         $text = preg_replace('/<!-- Hides the sidebar on this page[^>]*-->/', '', $text);
+        // Site Starter's tip for adding a section card, which Grav doesn't need
+        $text = preg_replace('/<!-- To add a section, copy a card.*?-->/', '', $text);
         $text = preg_replace('/^<style>aside\.sidebar.*<\/style>\s*$/m', '', $text);
         if ($hidesSidebar && preg_match('/^\s*\*\*([^*\n]+)\*\*[ \t]*\n/', $text, $found) === 1) {
             $this->siteName = $found[1];
