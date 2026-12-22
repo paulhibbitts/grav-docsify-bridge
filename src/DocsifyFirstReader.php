@@ -218,7 +218,8 @@ class DocsifyFirstReader
         if ($this->single) {
             $homeFile = 'home.md';
         }
-        $home = $this->parseGuideHome($this->readFile($homeFile));
+        $sidebar = $this->parseSidebar($this->readFile($base . '_sidebar.md'));
+        $home = $this->parseGuideHome($this->readFile($homeFile), array_column($sidebar, 'file'));
         if ($home['title'] === '') {
             $home['title'] = Helpers::kitSiteName($this->dir);
         }
@@ -227,7 +228,6 @@ class DocsifyFirstReader
         }
         $guideFolder = sprintf('%02d', $number) . '.' . $slug;
         $guide = new Page('guide', $guideFolder, 'section-list.md');
-        $sidebar = $this->parseSidebar($this->readFile($base . '_sidebar.md'));
         // a Glossary listed on its own in the sidebar (as Docsify Site Starter makes it) becomes a
         // menu page, where a Grav guide keeps its Glossary
         $glossaryLink = $this->takeGlossaryFromSidebar($sidebar);
@@ -707,7 +707,8 @@ class DocsifyFirstReader
     // A guide home: # Title, subtitle, intro, Start Reading, the section cards, more text, the Side Box (the last
     // callout), the authors line and the attribution. A small cover (<div class="guide-cover">) may take the place
     // of the title and subtitle, with the authors line, licence and Start Reading inside it.
-    private function parseGuideHome(string $text): array
+    // $sectionFiles: each section's page, from the sidebar, to tell a list of sections from any other list
+    private function parseGuideHome(string $text, array $sectionFiles = []): array
     {
         $lines = explode("\n", $this->withoutHideSidebar($text));
         $home = ['title' => '', 'subtitle' => '', 'authors' => '', 'edition' => '', 'last_updated' => '',
@@ -722,6 +723,7 @@ class DocsifyFirstReader
         } else {
             $i = $this->readTitleAndSubtitle($lines, $home);
         }
+        $lines = $this->sectionListToCards($lines, $sectionFiles);
         $cardsStart = $this->findLine($lines, '/^<div class="card-list/', $i);
         $startReading = $this->findLine($lines, '/^\[Start Reading\]/', $i);
         $introEnd = $cardsStart;
@@ -762,6 +764,49 @@ class DocsifyFirstReader
             $home['text'] = $intro . "\n\n===\n\n" . $below;
         }
         return $home;
+    }
+
+    // A guide home may show its sections as a simple list (a choice in Docsify Site Starter) in place of cards:
+    //   - **[Getting Started](getting-started/README.md)** – What this section is about.
+    // Its lines are written as cards here, so the rest of the reader handles both the same way. A list with a link to
+    // any other page (one that isn't a section) is the author's own, and stays as it is.
+    private function sectionListToCards(array $lines, array $sectionFiles): array
+    {
+        if ($this->findLine($lines, '/^<div class="card-list/', 0) !== -1) {
+            return $lines;   // it has cards already
+        }
+        // the dash may be typed as a hyphen, and the description may be left out
+        $itemPattern = '/^[-*] \*\*\[(.+?)\]\(([^)\s]+\.md)\)\*\*(?:\s*[–—:-]\s*(.*))?$/u';
+        $start = $this->findLine($lines, $itemPattern, 0);
+        if ($start === -1) {
+            return $lines;
+        }
+        $cards = ['<div class="card-list-rows">'];
+        $end = $start;
+        while (isset($lines[$end]) && preg_match($itemPattern, rtrim($lines[$end]), $found) === 1) {
+            $file = $this->sidebarPath($found[2]);
+            if (!in_array($file, $sectionFiles, true)) {
+                return $lines;
+            }
+            $cards[] = '<div class="card">';
+            // the list doesn't show the section's label ("Section 1"), so it's read from the section's own page
+            $pageText = str_replace("\r\n", "\n", $this->readFile($file));
+            if (preg_match('/^# .+\n+((?:Section|Chapter|Part) \d+)\n/', $pageText, $label) === 1) {
+                $cards[] = $label[1];
+            }
+            $cards[] = '## [' . $found[1] . '](' . $found[2] . ')';
+            if (isset($found[3])) {
+                $cards[] = $found[3];
+            }
+            $cards[] = '</div>';
+            $end++;
+        }
+        if ($end - $start < 2) {
+            return $lines;   // one line isn't a list of sections
+        }
+        $cards[] = '</div>';
+        array_splice($lines, $start, $end - $start, $cards);
+        return $lines;
     }
 
     // A small cover: the cover image, then # Title, subtitle, author(s), <small>edition · Updated date</small>,
