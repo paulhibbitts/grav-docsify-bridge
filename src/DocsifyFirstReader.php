@@ -1271,6 +1271,7 @@ class DocsifyFirstReader
         $markdown = preg_replace('/(\]\([A-Za-z0-9._\/-]+\.md)#/', '$1?id=', $markdown);
         // links to pages whose Grav address is known (from the sidebars); any others are worked out from their path
         $markdown = preg_replace_callback('/\]\(([A-Za-z0-9._\/-]+\.md)(\?id=[^)\s]*)?( "[^"]*"| \'[^\']*\')?\)/', [$this, 'linkToGravAddress'], $markdown);
+        $markdown = Links::buttonsToGrav($markdown, $this->gravAddresses);
         $singleGuide = '';
         if ($this->single) {
             $singleGuide = $this->singleGuideSlug;

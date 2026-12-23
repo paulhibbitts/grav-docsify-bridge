@@ -149,26 +149,6 @@ function countFiles(string $dir, string $name): int
     return $count;
 }
 
-// A Docsify course (one course, laid out like the Docsify Open Course Starter Kit): its own sidebar lists module,
-// week or workshop session pages (module-01.md, week-1, session-01), or its pages were converted from Open Course Space (with their notes, or
-// without them: its Modules page, modules.md)
-function isDocsifyCourse(string $docsifyFolder): bool
-{
-    if (is_file($docsifyFolder . '/modules.md')) {
-        return true;
-    }
-    $sidebar = $docsifyFolder . '/_sidebar.md';
-    if (is_file($sidebar) && preg_match_all('/\]\((?:\.\/)?(?:module|week|session)-?[0-9]+(?:\.md)?\)/i', (string)file_get_contents($sidebar)) >= 2) {
-        return true;
-    }
-    foreach (glob($docsifyFolder . '/*.md') as $path) {
-        if (str_contains((string)file_get_contents($path, false, null, 0, 300), 'course-page.md"')) {
-            return true;
-        }
-    }
-    return false;
-}
-
 // Any course site: Grav course pages (a Modules page, module.md), or a Docsify course – a sidebar listing module or
 // week pages (module-01.md, week-1), or pages converted from a course. Used to tell a MultiCourse site (courses in
 // folders) from a guide site.
@@ -599,7 +579,7 @@ if ($fromDocsify) {
         $warnings = array_values(array_unique($courseSite->notes));
         $tips = ['put the folders in pages (the Courses page and each course\'s folder) in your Open Course Space site\'s '
             . 'user/pages folder – replacing those of the same name, if there are any'];
-    } elseif (isDocsifyCourse($docsifyFolder)) {
+    } elseif (CourseDocsifyReader::isDocsifyCourse($docsifyFolder)) {
         // a course: an Open Course Space course folder
         $reader = new CourseDocsifyReader();
         $course = $reader->read($docsifyFolder);

@@ -39,6 +39,32 @@ class CourseDocsifyReader
     public string $courseTitle = '';
     public string $courseDescription = '';
 
+    // Whether a Docsify site is a course, laid out like the Docsify Open Course Starter Kit: its sidebar lists module or
+    // week pages (module-01.md, week-1) or a workshop's sessions (session-01.md), or its pages were converted from Open
+    // Course Space (with their notes, or without them: its Modules page, modules.md)
+    public static function isDocsifyCourse(string $docsifyFolder): bool
+    {
+        if (is_file($docsifyFolder . '/modules.md')) {
+            return true;
+        }
+        if (is_file($docsifyFolder . '/_sidebar.md')) {
+            $sidebar = Helpers::readText($docsifyFolder . '/_sidebar.md');
+            // one session page is enough, as a workshop may have a single session
+            if (preg_match('/\]\((?:\.\/)?session-?[0-9]+(?:\.md)?\)/i', $sidebar) === 1) {
+                return true;
+            }
+            if (preg_match_all('/\]\((?:\.\/)?(?:module|week)-?[0-9]+(?:\.md)?\)/i', $sidebar) >= 2) {
+                return true;
+            }
+        }
+        foreach (glob($docsifyFolder . '/*.md') as $path) {
+            if (str_contains((string)file_get_contents($path, false, null, 0, 300), 'course-page.md"')) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public function read(string $dir, string $top = ''): Site
     {
         $this->dir = rtrim($dir, '/');
@@ -332,7 +358,7 @@ class CourseDocsifyReader
 
     // The course menu's name for the modules, from the sidebar's links to them:
     // "Week 1 (Jan 4 – 10)", "Week 2 …" → Weeks; "Unit 1" → Units; "Session 1" → Sessions. Modules if the links don't
-    // share a word.
+    // share a word (Sessions for a workshop's).
     private function modulesTitle(): string
     {
         $word = '';
@@ -344,6 +370,10 @@ class CourseDocsifyReader
             }
             // the word before the number: "Week 1 (Jan 4 – 10)" → Week
             if (preg_match('/^([A-Za-z]+) [0-9]+\b/', $label, $found) !== 1) {
+                // a workshop's only session may have no number ("The Session")
+                if (stripos($file, 'session') === 0) {
+                    return 'Sessions';
+                }
                 return 'Modules';
             }
             $labelWord = $found[1];
@@ -676,6 +706,8 @@ class CourseDocsifyReader
         $this->course = '/' . Helpers::slugFromFolder($site->courseFolder);
         // every page's Grav address first, for the links between them
         $this->addresses = ['home.md' => $this->course . '/home', 'modules.md' => $this->course . '/' . $unitsSlug];
+        // the Contact page's details move to the course sidebar, so links to it go to the home page, which shows them
+        $this->addresses['contact.md'] = $this->course . '/home';
         foreach ($moduleFiles as $file) {
             $this->addresses[$file] = $this->course . '/' . $unitsSlug . '/' . basename($file, '.md');
         }

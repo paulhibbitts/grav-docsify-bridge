@@ -85,7 +85,7 @@ Before each commit:
    php tests/round-trip.php
    ```
 
-   Every line should say "passed", ending with "All checks passed." (33 checks at the time of writing). It converts each
+   Every line should say "passed", ending with "All checks passed." (38 checks at the time of writing). It converts each
    sample in `tests/samples/` to the other side and back with `cli-test.php`, then checks that Grav samples come back
    file for file, that Docsify samples come back with the same text, and a list of single cases that once came back
    changed (glossaries, image sizes, a Preface, the site's colour, Continue reading, the course menu's name …). The
@@ -152,7 +152,7 @@ matching sample, and run the checks.
 | `docsify-keep-my-place.js` in `index.html`, outside comments | Starter Kits | A guide's Continue reading link (`keep_my_place`) on; off otherwise |
 | `keep-my-place=true` in the README's Docsify-This link | Docsify-This repos | The same, when there's no `index.html`; on when there's neither file |
 | `name: '…'` in `index.html` | Starter Kits | The site's or course's name; for a course with no name it's "My Course" |
-| `module-01.md`, `week-1` … in the sidebar (two or more) | Courses | Marks a Docsify course; the word before the numbers in their links ("Week 1 (Jan 4 – 10)") names the course menu's page of modules: Weeks, Units, or Modules |
+| `module-01.md`, `week-1` … in the sidebar (two or more), or one `session-01.md` | Courses | Marks a Docsify course; the word before the numbers in their links ("Week 1 (Jan 4 – 10)") names the course menu's page of modules: Weeks, Units, Sessions, or Modules |
 | `:class=banner-image` or `banner-tall-image` on an image | Kit courses | A banner at the top of the home page becomes the course's header image; on a module page, the module's. Grav crops it with `?cropZoom=1200,300` (or `1200,420`), and the crop comes back as a banner |
 | `<blockquote class="announcement">` (also `announcement announcement-card`) | Course homes | Each becomes a part of the home page in an alert box, shown with `[plugin:page-inject]` |
 | `lms-schedule.md` beside `schedule.md` (any `lms-` copy) | Open Course Starter Kit | Left out: Grav embeds the page itself |
@@ -230,7 +230,8 @@ the web server), which is removed when the request ends, however it ends.
   navbar's site title, `name:` in `index.html` or the README's `#` title, in that order; otherwise "My Course",
   `01.my-course`). Each sidebar link to a page of the site is a module; module pages not in the sidebar become hidden
   modules. A course whose sidebar lists only weeks gets a Weekly Units page, and weeks not listed yet are unpublished.
-- Each navbar link becomes a menu page, and the Contact page and the sidebar's link groups become the course sidebar.
+- Each navbar link becomes a menu page, and the Contact page and the sidebar's link groups become the course sidebar
+  (a link to the Contact page goes to the course's home page, which shows it).
 - A module's banner and its `<small>Photo: …</small>` credit become its header image, and a Learning Objectives TIP its
   learning objectives. Its description is its `## … <!-- {docsify-ignore} -->` heading, or else its card's text on the
   Modules page, or else its first paragraph. Its headings move down a level (`##` to `###`), unless they already

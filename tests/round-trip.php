@@ -13,8 +13,8 @@
 //   docsify-courses-site – the Docsify-This Courses Site Template: a Courses page and three course folders
 //   pressbooks-book – Working Group Guide (excerpt) as the Grav Pressbooks Converter makes it, on a Books page
 //   common-cartridge-course – Digital Animation as the Grav Common Cartridge Converter makes it for Open Course Space
-//   jumpstart-guide, jumpstart-course, jumpstart-project, jumpstart-workshop – a guide, a course, project documentation
-//   and a workshop as Docsify Site Starter makes them (its example pages, for Docsify-This; images left out)
+//   jumpstart-guide, jumpstart-course, jumpstart-project, jumpstart-workshop, jumpstart-workshop-one-session – a guide, a
+//   course, project documentation and two workshops as Docsify Site Starter makes them (its example pages, for Docsify-This; images left out)
 //   (both copied from the converters' tests/expected output, with the address name put back for BOOK-SLUG or
 //   COURSE-SLUG; copy them again when the converters' output changes on purpose)
 // (a whole Open Course Space site of two courses is put together from these in test 5)
@@ -23,6 +23,10 @@
 if (PHP_SAPI !== 'cli') {
     exit; // command line only – nothing runs if this file is ever opened in a browser
 }
+
+require_once dirname(__DIR__) . '/vendor/autoload.php';
+
+use OPG\CourseDocsifyReader;
 
 $samples = __DIR__ . '/samples';
 $work = sys_get_temp_dir() . '/converter-round-trip-' . getmypid();
@@ -605,6 +609,41 @@ if (!str_contains((string)@file_get_contents("$work/jumpstart-workshop-back/home
     $differences[] = 'the large icon lost its size back in Docsify';
 }
 $failed += report('A Jumpstart workshop\'s menu is named Sessions, and its icons show in Grav at their size', $differences);
+
+// 10e. A workshop with one session is a course too (a guide isn't), its buttons go to its Grav pages, and its link to
+//      the Contact page goes to the home page, where the course sidebar shows those details
+convert('course2grav', "$samples/jumpstart-workshop-one-session", "$work/one-session-grav");
+$differences = [];
+if (!CourseDocsifyReader::isDocsifyCourse("$samples/jumpstart-workshop-one-session")) {
+    $differences[] = 'the workshop isn\'t seen as a course';
+}
+foreach (['docsify-guide', 'jumpstart-guide', 'jumpstart-project'] as $guide) {
+    if (CourseDocsifyReader::isDocsifyCourse("$samples/$guide")) {
+        $differences[] = "$guide is seen as a course";
+    }
+}
+$workshopFolder = "$work/one-session-grav/01.my-open-workshop";
+if (!str_contains((string)@file_get_contents("$workshopFolder/02.modules/module.md"), 'title: Sessions')) {
+    $differences[] = 'the menu of sessions isn\'t named Sessions';
+}
+if (!str_contains((string)@file_get_contents("$workshopFolder/01.home/course-page.md"), 'url="/my-open-workshop/modules/welcome"')) {
+    $differences[] = 'the home page\'s button doesn\'t go to the Welcome page';
+}
+if (!str_contains((string)@file_get_contents("$workshopFolder/03.setup/course-page.md"), '[Contact](/my-open-workshop/home)')) {
+    $differences[] = 'the Contact link doesn\'t go to the home page';
+}
+$failed += report('A workshop with one session moves as a course, with its buttons and Contact link', $differences);
+
+// 10f. A guide's buttons to its own pages go to their Grav pages
+copyFolder("$samples/jumpstart-guide", "$work/button-guide");
+file_put_contents("$work/button-guide/getting-started/why-this-guide.md", "\n[Glossary](glossary.md ':class=button')\n", FILE_APPEND);
+convert('docsify2grav', "$work/button-guide", "$work/button-guide-grav");
+$differences = [];
+$page = (string)@file_get_contents(firstOr(glob("$work/button-guide-grav/*/01.getting-started/01.why-this-guide/section-page.md"), ''));
+if (preg_match('/\[button label="Glossary" url="\/[a-z-]+\/glossary" \/\]/', $page) !== 1) {
+    $differences[] = 'the button doesn\'t go to the Glossary page';
+}
+$failed += report('A guide\'s buttons go to its Grav pages', $differences);
 
 // Files saved with Windows line endings convert the same: sites that came from Grav (with their hidden notes), and
 // sites made in Docsify
