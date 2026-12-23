@@ -26,6 +26,7 @@ if (PHP_SAPI !== 'cli') {
 
 require_once dirname(__DIR__) . '/vendor/autoload.php';
 
+use OPG\Callouts;
 use OPG\CourseDocsifyReader;
 
 $samples = __DIR__ . '/samples';
@@ -631,6 +632,17 @@ if (!str_contains((string)@file_get_contents("$workshopFolder/01.home/course-pag
 }
 if (!str_contains((string)@file_get_contents("$workshopFolder/03.setup/course-page.md"), '[Contact](/my-open-workshop/home)')) {
     $differences[] = 'the Contact link doesn\'t go to the home page';
+}
+// a Contact link added in Docsify, after the workshop came from Grav, goes there too
+convert('course2docsify', $workshopFolder, "$work/one-session-docsify");
+file_put_contents("$work/one-session-docsify/resources.md", "\nSee [Contact](contact.md).\n", FILE_APPEND);
+convert('course2grav', "$work/one-session-docsify", "$work/one-session-back");
+if (!str_contains((string)@file_get_contents("$work/one-session-back/01.my-open-workshop/04.resources/course-page.md"), '[Contact](/my-open-workshop/home)')) {
+    $differences[] = 'a Contact link added in Docsify doesn\'t go to the home page';
+}
+// its checklist's ticked boxes aren't reported as shortcodes
+if (Callouts::unknownShortcodes("- [x] Ticked\n") !== [] || Callouts::unknownShortcodes("[poll]\n") !== ['poll']) {
+    $differences[] = 'a ticked box is reported as a shortcode';
 }
 $failed += report('A workshop with one session moves as a course, with its buttons and Contact link', $differences);
 

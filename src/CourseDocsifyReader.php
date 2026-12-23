@@ -107,7 +107,9 @@ class CourseDocsifyReader
         if (isset($homeNote['file'])) {
             $homeFolder = dirname($homeNote['file']);
         }
-        // every page's Grav address first, for the links between them
+        // every page's Grav address first, for the links between them (the Contact page's details are in the course
+        // sidebar, so links to it go to the home page, which shows them)
+        $this->addresses['contact.md'] = $this->course . '/home';
         foreach ($notedPages as $file => $note) {
             $gravFile = $note['where']['file'];
             $folder = dirname($gravFile);

@@ -231,6 +231,8 @@ class Callouts
     public static function unknownShortcodes(string $markdown): array
     {
         $markdown = preg_replace('/```.*?```|~~~.*?~~~|`[^`\n]*`|<!--.*?-->/s', '', $markdown);
+        // a ticked box in a checklist (- [x] Done) isn't a shortcode
+        $markdown = preg_replace('/^(\s*[-*+] )\[x\]/m', '$1', $markdown);
         // (a bracket written as \[, as in "\[serial online\]", is text, not a shortcode)
         preg_match_all('/(?<!\\\\)\[\/?([a-z][a-z0-9-]*)(?:\s[^\]]*)?\](?![(\[:])/', $markdown, $found);
         return array_values(array_unique($found[1]));
