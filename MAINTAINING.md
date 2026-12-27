@@ -160,6 +160,7 @@ matching sample, and run the checks.
 | `:class=button` (and `button-rounded`), `<span class='badge'>`, `:fas fa-calendar:` icons, `<div class="accordion">` | Kits and Docsify-This | Become `[button]`, `[badge]`, `[fa]` and `[details … class="accordion"]` |
 | `<!-- {docsify-ignore} -->` | Headings and card titles the Bridge writes | Keeps them out of the sidebar; removed on the way to Grav |
 | `<style>aside.sidebar, button.sidebar-toggle { display: none … }</style>` | End of pages outside the reading order | Hides the sidebar (`DocsifyWriter::HIDE_SIDEBAR`); removed on the way back |
+| `<style>aside.nav { display: none … }</style>` and the comment above it | End of a Site Starter course's or workshop's `home.md`, with the Page Table of Contents on | Hides the Table of Contents on that page; removed on the way to Grav (`Helpers::withoutHidePageToC`) |
 | A folder named with a language code (`fr`, `pt-br` …) with its own `home.md` | Docsify-This multilanguage sites | A translation: noted and left out |
 
 ### On the Grav side

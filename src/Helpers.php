@@ -152,6 +152,14 @@ class Helpers
         return str_replace("\r\n", "\n", (string)file_get_contents($path));
     }
 
+    // Site Starter's two lines that hide the Table of Contents on a page (a comment and a style) aren't part of the
+    // author's text, and Grav has no use for them
+    public static function withoutHidePageToC(string $text): string
+    {
+        $text = str_replace("<!-- Hides the Table of Contents on this page -->\n", '', $text);
+        return preg_replace('/^<style>aside\.nav [^<]*<\/style>\n?/m', '', $text);
+    }
+
     // Reads a hidden note back. Returns null when the text doesn't start with one, otherwise
     // ['where' => what the first line holds, 'yaml' => the front matter, 'rest' => the rest of the page]
     public static function readGravNote(string $text): ?array

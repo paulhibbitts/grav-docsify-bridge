@@ -611,6 +611,16 @@ if (!str_contains((string)@file_get_contents("$work/jumpstart-workshop-back/home
 }
 $failed += report('A Jumpstart workshop\'s menu is named Sessions, and its icons show in Grav at their size', $differences);
 
+// Site Starter's lines that hide the Table of Contents on a home page are left out: the same pages as without them
+$differences = [];
+foreach (['jumpstart-course', 'jumpstart-workshop'] as $sample) {
+    copyFolder("$samples/$sample", "$work/$sample-no-toc");
+    file_put_contents("$work/$sample-no-toc/home.md", "\n<!-- Hides the Table of Contents on this page -->\n<style>aside.nav { display: none !important; } section.content { justify-content: start !important; }</style>\n", FILE_APPEND);
+    convert('course2grav', "$work/$sample-no-toc", "$work/$sample-no-toc-grav");
+    $differences = array_merge($differences, sameFiles("$work/$sample-grav", "$work/$sample-no-toc-grav"));
+}
+$failed += report('The lines that hide a home page\'s Table of Contents are left out in Grav', $differences);
+
 // 10e. A workshop with one session is a course too (a guide isn't), its buttons go to its Grav pages, and its link to
 //      the Contact page goes to the home page, where the course sidebar shows those details
 convert('course2grav', "$samples/jumpstart-workshop-one-session", "$work/one-session-grav");

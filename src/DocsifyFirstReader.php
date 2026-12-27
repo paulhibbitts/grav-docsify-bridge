@@ -1452,7 +1452,7 @@ class DocsifyFirstReader
             $this->notes[] = $path . ' wasn\'t found';
             return '';
         }
-        return Helpers::readText($full);
+        return Helpers::withoutHidePageToC(Helpers::readText($full));
     }
 
     private function yaml(array $settings): string
