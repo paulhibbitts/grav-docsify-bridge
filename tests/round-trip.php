@@ -424,7 +424,7 @@ file_put_contents("$work/colour-guide/assets/css/custom.css", "/*\n:root {\n    
     "  --link-color: #bb789e;\n  --theme-color: #bb789e;\n  --button-bg: #8b1e5c;\n}\n}\n");
 convert('docsify2grav', "$work/colour-guide", "$work/colour-guide-grav");
 copyFolder("$samples/jumpstart-course", "$work/colour-course");
-file_put_contents("$work/colour-course/README.md", "\nhttps://docsify-this.net/?basePath=https://example.org/repo&homepage=home.md&link-color=0f766e&theme-color=0f766e\n", FILE_APPEND);
+file_put_contents("$work/colour-course/README.md", "\nhttps://docsify-this.net/?basePath=https://example.org/repo&homepage=home.md&link-color=0f766e&link-color-dark-mode=399089\n", FILE_APPEND);
 convert('course2grav', "$work/colour-course", "$work/colour-course-grav");
 $differences = [];
 $guideSettings = (string)@file_get_contents("$work/colour-guide-grav/01.my-open-guide/section-list.md");
@@ -439,7 +439,7 @@ if (count($courseFiles) > 0) {
 if (!str_contains($courseSettings, "navbar_bg_color: '#0f766e'")) {
     $differences[] = 'the course\'s Course Color isn\'t #0f766e';
 }
-// (also when theme-color is the link's first parameter)
+// (also from theme-color, as older links have it, here as the link's first parameter)
 copyFolder("$samples/jumpstart-course", "$work/colour-course-first");
 file_put_contents("$work/colour-course-first/README.md", "\nhttps://docsify-this.net/?theme-color=0f766e&basePath=https://example.org/repo\n", FILE_APPEND);
 convert('course2grav', "$work/colour-course-first", "$work/colour-course-first-grav");

@@ -450,7 +450,8 @@ class Helpers
     }
 
     // The site's colour, such as '#8b1e5c', or '' if none.
-    // Starter Kit: --theme-color in assets/css/custom.css. Docsify-This: theme-color in the README's link.
+    // Starter Kit: --theme-color in assets/css/custom.css. Docsify-This: theme-color in the README's link, or
+    // link-color, which sets both there.
     public static function siteThemeColor(string $dir): string
     {
         $cssFile = rtrim($dir, '/') . '/assets/css/custom.css';
@@ -465,8 +466,10 @@ class Helpers
             }
         }
         $settings = self::docsifyThisSettings($dir);
-        if (isset($settings['theme-color']) && preg_match('/^([0-9a-fA-F]{6}|[0-9a-fA-F]{3})$/', $settings['theme-color']) === 1) {
-            return '#' . $settings['theme-color'];
+        foreach (['theme-color', 'link-color'] as $name) {
+            if (isset($settings[$name]) && preg_match('/^([0-9a-fA-F]{6}|[0-9a-fA-F]{3})$/', $settings[$name]) === 1) {
+                return '#' . $settings[$name];
+            }
         }
         return '';
     }
