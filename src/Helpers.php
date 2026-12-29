@@ -457,6 +457,8 @@ class Helpers
         if (is_file($cssFile)) {
             // leave out /* … */ comments, as the kit's file has example colours in them
             $css = preg_replace('/\/\*.*?\*\//s', '', (string)file_get_contents($cssFile));
+            // and the lighter colours for dark mode, as Grav needs the site's main colour
+            $css = preg_replace('/:root:not\(\.light-embed\)\s*\{[^}]*\}/', '', $css);
             if (preg_match_all('/--theme-color:\s*(#[0-9a-fA-F]{6}|#[0-9a-fA-F]{3})\s*;/', $css, $found) > 0) {
                 // the last one wins, as in CSS
                 return end($found[1]);

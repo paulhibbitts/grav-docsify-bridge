@@ -414,11 +414,14 @@ if (!preg_match('/<div class="card">\s*(?:!\[[^\n]*\n\s*)?## \[Preface\]/', $hom
 $failed += report('A Preface becomes an unnumbered section in Grav, and comes back without a number', $differences);
 
 // 10a4. The site's colour from Docsify Site Starter becomes Grav's Guide Color or Course Color: a Starter Kit's in
-//       assets/css/custom.css (not its commented-out examples), a Docsify-This repo's in its README's link
+//       assets/css/custom.css (not its commented-out examples or its lighter colours for dark mode), a Docsify-This
+//       repo's in its README's link
 copyFolder("$samples/jumpstart-guide", "$work/colour-guide");
 mkdir("$work/colour-guide/assets/css", 0777, true);
 file_put_contents("$work/colour-guide/assets/css/custom.css", "/*\n:root {\n    --theme-color: #0B1660;\n}\n*/\n\n" .
-    "/* Added by Docsify Site Starter */\n:root {\n  --link-color: #8b1e5c;\n  --theme-color: #8b1e5c;\n}\n");
+    "/* Added by Docsify Site Starter */\n:root {\n  --link-color: #8b1e5c;\n  --theme-color: #8b1e5c;\n}\n" .
+    "/* A lighter shade in dark mode */\n@media (prefers-color-scheme: dark) {\n:root:not(.light-embed) {\n" .
+    "  --link-color: #bb789e;\n  --theme-color: #bb789e;\n  --button-bg: #8b1e5c;\n}\n}\n");
 convert('docsify2grav', "$work/colour-guide", "$work/colour-guide-grav");
 copyFolder("$samples/jumpstart-course", "$work/colour-course");
 file_put_contents("$work/colour-course/README.md", "\nhttps://docsify-this.net/?basePath=https://example.org/repo&homepage=home.md&link-color=0f766e&theme-color=0f766e\n", FILE_APPEND);

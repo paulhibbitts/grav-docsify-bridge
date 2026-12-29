@@ -147,7 +147,7 @@ matching sample, and run the checks.
 | `README.md` in a folder | Guide sites | A guide's home, or a section's page |
 | `<div class="card">` blocks in `card-list`, `card-list-rows`, `card-list-sections` or `card-list-guides` | Guides page and guide homes | Each guide's and section's card (image, label, title, description). The list's class gives Cards Per Row (`card-list-rows` 1, `card-list` 2, otherwise 3); `card-lines-2` or `card-lines-3` gives the Description Line Limit |
 | `<div class="guide-cover">` (and `guide-cover-portrait`) | Guide homes | A small cover: image, title, subtitle, authors, edition, licence (`:class=navpill`) and Start Reading |
-| `--theme-color` in `assets/css/custom.css` (the last one, outside comments) | Starter Kits | Becomes the Guide Color or Course Color (`navbar_bg_color`) |
+| `--theme-color` in `assets/css/custom.css` (the last one, outside comments and the dark mode colours in `:root:not(.light-embed)`) | Starter Kits | Becomes the Guide Color or Course Color (`navbar_bg_color`) |
 | `theme-color=` in the first docsify-this.net link in `README.md` | Docsify-This repos, as Docsify Site Starter writes them | The same, when there's no `custom.css` |
 | `docsify-keep-my-place.js` in `index.html`, outside comments | Starter Kits | A guide's Continue reading link (`keep_my_place`) on; off otherwise |
 | `keep-my-place=true` in the README's Docsify-This link | Docsify-This repos | The same, when there's no `index.html`; on when there's neither file |
