@@ -311,7 +311,7 @@ function publishSteps(string $outDir, string $siteName): array
     }
     $steps[] = '3. Open your site with this Docsify-This link, with ' . $replace . ':';
     $steps[] = '   ' . $link;
-    $steps[] = '   On Codeberg, change the basePath to https://raw.codeberg.page/YOUR-NAME/YOUR-REPO';
+    $steps[] = '   On Codeberg, change the basePath to https://codeberg.org/api/v1/repos/YOUR-NAME/YOUR-REPO/raw';
     $steps[] = 'Or, for a site with its own web address, put the files in a Docsify Starter Kit\'s docs/ folder.';
     return $steps;
 }
@@ -345,7 +345,8 @@ function zipFolder(string $dir, string $zipFile): void
 //   https://raw.githubusercontent.com/owner/repo/main/docs
 //   https://codeberg.org/owner/repo                           (the repo's default branch)
 //   https://codeberg.org/owner/repo/src/branch/main/docs      (a branch, and a folder in it)
-//   https://raw.codeberg.page/owner/repo/docs                 (or .../owner/repo/@main/docs)
+//   https://codeberg.org/api/v1/repos/owner/repo/raw/docs     (or .../owner/repo/raw/main/docs)
+//   https://raw.codeberg.page/owner/repo/docs                 (or .../owner/repo/@main/docs; closed at the end of 2026, but still in older links)
 //   a docsify-this.net link, whose basePath is one of the addresses above
 // Example: https://codeberg.org/me/guides → ['host' => 'codeberg', 'owner' => 'me', 'repo' => 'guides', 'branch' => '', 'folder' => '']
 function parseRepoAddress(string $address): ?array
@@ -379,6 +380,12 @@ function parseRepoAddress(string $address): ?array
         $branch = Helpers::valueOr($found, 3, '');
         $folder = Helpers::valueOr($found, 4, '');
         return ['host' => 'codeberg', 'owner' => $found[1], 'repo' => preg_replace('/\.git$/', '', $found[2]), 'branch' => $branch, 'folder' => trim($folder, '/')];
+    }
+    // Codeberg's file address, used in Docsify-This links: main or master right after raw is the branch, anything else is a folder
+    if (preg_match('#^https?://codeberg\.org/api/v1/repos/(' . $name . ')/(' . $name . ')/raw(?:/(main|master)(?=/|$))?(/[^?\#]*)?$#', $address, $found) === 1) {
+        $branch = Helpers::valueOr($found, 3, '');
+        $folder = Helpers::valueOr($found, 4, '');
+        return ['host' => 'codeberg', 'owner' => $found[1], 'repo' => $found[2], 'branch' => $branch, 'folder' => trim($folder, '/')];
     }
     // raw.codeberg.page: an optional @branch comes right after the repo, otherwise it's the default branch
     if (preg_match('#^https?://raw\.codeberg\.page/(' . $name . ')/(' . $name . ')(?:/@(' . $name . '))?(/[^?\#]*)?/?$#', $address, $found) === 1) {
